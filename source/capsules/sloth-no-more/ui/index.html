@@ -217,8 +217,10 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
   const levels = [movedFader(c.out_1_lvl, c.out_1_mod, 2), movedFader(c.out_2_lvl, c.out_2_mod, 3), movedFader(c.out_3_lvl, c.out_3_mod, 1)];
-  put("outRow", Lab.fader(c.loop_level));
-  put("outRow", Lab.fader(c.mix));
+  // What the two right-hand faders do, on hover.
+  const explain = (part, text) => { part.el.title = text + "\n\n" + part.el.title; };
+  explain(put("outRow", Lab.fader(c.loop_level)), "How loud the frozen loop is, heard directly and not through the delays. It adds to everything else. At the bottom you only hear the loop through the delays, when Delays Hear is on Both or Loop.");
+  explain(put("outRow", Lab.fader(c.mix)), "The balance between your sound as it comes in and the echoes. Bottom: only your sound. Top: only the echoes. Middle: both.");
   const end = document.createElement("div");
   end.style.cssText = "display:flex;align-items:center;";
   end.append(Lab.button(c.bypass).el);
