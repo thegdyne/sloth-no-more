@@ -77,9 +77,9 @@ public:
         on = s.on;
         frozen.to = on ? 1.0 : 0.0;
 
-        now.position = std::clamp (s.position + m.position, 0.0, 1.0);
-        now.length = std::clamp (s.length * std::exp2 (m.octaves), shortest, seconds);
-        now.semitones = std::clamp (std::round (s.semitones + m.semitones), -24.0, 24.0);
+        now.position = turnBack (s.position + m.position, 0.0, 1.0);
+        now.length = turnBackTime (s.length * std::exp2 (m.octaves), shortest, seconds);
+        now.semitones = std::round (turnBack (s.semitones + m.semitones, -24.0, 24.0));
         step = std::exp2 (now.semitones / 12.0);
 
         // Position is where the loop starts, across what has been recorded, oldest on the left. Size is how long it is,

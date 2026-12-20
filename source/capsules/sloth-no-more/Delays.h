@@ -90,11 +90,11 @@ public:
         for (std::size_t k = 0; k < count; ++k)
         {
             auto& stage = stages[k];
-            const auto ms = std::clamp (s.ms[k] * std::exp2 (m.octaves[k]), 20.0, 2600.0);
-            const auto place = std::clamp ((static_cast<double> (k) - 1.0) * s.width + m.place[k], -1.0, 1.0);
+            const auto ms = turnBackTime (s.ms[k] * std::exp2 (m.octaves[k]), 20.0, 2600.0);
+            const auto place = turnBack ((static_cast<double> (k) - 1.0) * s.width + m.place[k], -1.0, 1.0);
             const auto angle = (place + 1.0) * std::numbers::pi / 4.0;
             stage.time.to = ms * 0.001 * rate;
-            stage.level.to = std::clamp (s.level[k] + m.lift[k], 0.0, 1.0);
+            stage.level.to = turnBack (s.level[k] + m.lift[k], 0.0, 1.0);
             stage.left.to = std::cos (angle);
             stage.right.to = std::sin (angle);
             stage.dull = 1.0 - std::exp (-2.0 * std::numbers::pi * brightest / (1.0 + ms / 1600.0) / rate);

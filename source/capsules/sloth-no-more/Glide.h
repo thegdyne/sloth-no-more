@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -26,6 +27,21 @@ struct Glide
     double tick (double step) noexcept { return now += (to - now) * step; }
     void jump() noexcept { now = to; }
 };
+
+// A control the sloths have pushed past an end turns back, so one set at its end still moves, as in ForeHead Looper.
+inline double turnBack (double value, double lowest, double highest) noexcept
+{
+    if (value < lowest)
+        value = 2.0 * lowest - value;
+    else if (value > highest)
+        value = 2.0 * highest - value;
+    return std::clamp (value, lowest, highest);
+}
+// The same, for a time, in octaves.
+inline double turnBackTime (double value, double lowest, double highest) noexcept
+{
+    return std::exp2 (turnBack (std::log2 (value), std::log2 (lowest), std::log2 (highest)));
+}
 
 // The step for one that takes this long.
 inline double glideOver (double seconds, double rate) noexcept { return 1.0 - std::exp (-1.0 / (seconds * rate)); }

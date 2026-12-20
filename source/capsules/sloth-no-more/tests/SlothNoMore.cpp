@@ -385,6 +385,34 @@ TEST_CASE ("Each Reset moves its own section's knobs once, and loading a project
     }
 }
 
+TEST_CASE ("A control pushed past an end turns back, and one at its end keeps moving", "[capsule]")
+{
+    CHECK (std::abs (capsule::turnBack (-1.3, -1.0, 1.0) + 0.7) < 1e-12);
+    CHECK (std::abs (capsule::turnBack (1.2, 0.0, 1.0) - 0.8) < 1e-12);
+    CHECK (std::abs (capsule::turnBack (0.4, 0.0, 1.0) - 0.4) < 1e-12);
+    CHECK (std::abs (capsule::turnBackTime (3200.0, 20.0, 2600.0) - 2600.0 * 2600.0 / 3200.0) < 1e-6);
+
+    // Delay 1 hard left, as far as Roam goes: it is hardly ever pinned there.
+    capsule::Delays::Settings s;
+    s.width = 1.0;
+    capsule::Delays delays;
+    capsule::Sloths sloths;
+    sloths.start (3);
+    capsule::Modulation m;
+    m.roam = 1.0;
+    delays.prepare (48000.0, s, m.delays (sloths.signals()));
+    auto pinned = 0, moves = 0;
+    for (int i = 0; i < 20000; ++i)
+    {
+        sloths.advance (0.01, 2.0);
+        delays.set (s, m.delays (sloths.signals()));
+        pinned += delays.show().place[0] <= -0.999 ? 1 : 0;
+        moves += m.delays (sloths.signals()).place[0] != 0.0 ? 1 : 0;
+    }
+    CHECK (moves > 19000);
+    CHECK (pinned < 200);
+}
+
 TEST_CASE ("The delays hear the input, the loop or both, as Delay Feed says", "[capsule]")
 {
     using Feed = capsule::Settings::Feed;
