@@ -11,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <numbers>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -91,7 +92,7 @@ void wild (capsule::Settings& s)
 }
 }
 
-TEST_CASE ("The repeats die away at 90% Feedback, whatever Cross and Path are", "[capsule]")
+TEST_CASE ("The repeats die away up to 80% Feedback, whatever Cross and Path are", "[capsule]")
 {
     for (const auto chain : { false, true })
         for (const auto cross : { 0.0, 0.5, 1.0 })
@@ -99,7 +100,7 @@ TEST_CASE ("The repeats die away at 90% Feedback, whatever Cross and Path are", 
             {
                 CAPTURE (chain, cross, moving);
                 auto s = plain();
-                s.delays.feedback = 0.9;
+                s.delays.feedback = 0.8;
                 s.delays.cross = cross;
                 s.delays.chain = chain;
                 s.modulation.on = moving;
@@ -120,7 +121,7 @@ TEST_CASE ("Everything up stays under the ceiling, at any rate", "[capsule]")
             CAPTURE (rate, chain);
             auto s = plain();
             wild (s);
-            s.delays = { { 20.0, 1200.0, 20.0 }, { 1.0, 1.0, 1.0 }, 1.0, 0.5, 1.0, 1.0, chain };
+            s.delays = { { 20.0, 2000.0, 20.0 }, { 1.0, 1.0, 1.0 }, 1.0, 0.5, 1.0, 1.0, chain };
             s.freeze.semitones = 24.0;
             Rig rig { s, rate };
             for (int i = 0; i < 6; ++i)
@@ -266,6 +267,85 @@ TEST_CASE ("No two controls of a kind share a sloth, and two copies don't move t
     CHECK (apart > 0.3);
     CHECK (low < -0.4);   // the slowest one gets to both sides
     CHECK (high > 0.4);
+}
+
+TEST_CASE ("A delay is clean up to the line and breaks up past it, and Grit brings the line nearer", "[capsule]")
+{
+    // How far the tone stands above everything else, in dB.
+    const auto clear = [] (double ms, double grit) {
+        auto s = plain();
+        s.delays.ms = { ms, ms, ms };
+        s.delays.level = { 1.0, 0.0, 0.0 };
+        s.delays.grit = grit;
+        s.delays.width = 0.0;
+        Rig rig { s };
+        rig.play (3.0, [] (double t) { return tone (t, 400.0); });
+        const auto start = rig.time;
+        const auto heard = rig.play (2.0, [] (double t) { return tone (t, 400.0); });
+        auto sine = 0.0, cosine = 0.0, all = 0.0;
+        for (std::size_t i = 0; i < heard.size(); ++i)
+        {
+            const auto value = static_cast<double> (heard[i]);
+            const auto angle = 2.0 * std::numbers::pi * 400.0 * (start + static_cast<double> (i) / rig.rate);
+            sine += value * std::sin (angle);
+            cosine += value * std::cos (angle);
+            all += value * value;
+        }
+        const auto count = static_cast<double> (heard.size());
+        const auto kept = 2.0 * (sine * sine + cosine * cosine) / (count * count);
+        return 10.0 * std::log10 (kept / std::max (1e-12, all / count - kept));
+    };
+    CHECK (clear (400.0, 0.0) > 25.0);
+    CHECK (clear (1600.0, 0.0) < 12.0);
+    CHECK (clear (650.0, 0.0) > clear (650.0, 0.7) + 10.0);
+}
+
+TEST_CASE ("Feedback at the top howls from nothing, and is quiet at 80%", "[capsule]")
+{
+    auto s = plain();
+    s.delays.feedback = 0.8;
+    Rig calm { s };
+    calm.play (20.0, silence);
+    CHECK (loudness (calm.play (1.0, silence)) < 0.001);
+
+    s.delays.feedback = 1.0;
+    Rig howl { s };
+    howl.play (40.0, silence);
+    const auto heard = howl.play (2.0, silence);
+    CHECK (loudness (heard) > 0.05);
+    CHECK (allSane (heard));
+}
+
+TEST_CASE ("Each Reset moves its own section's knobs once, and loading a project moves none", "[capsule]")
+{
+    const auto moved = [] (Rig& rig) {
+        std::vector<std::pair<std::string, float>> list;
+        rig.capsule->takeMoves ([&] (const auto& knob, float value) { list.emplace_back (knob.id, value); });
+        return list;
+    };
+    for (std::size_t i = 0; i < capsule::resets.size(); ++i)
+    {
+        const auto& reset = capsule::resets[i];
+        CAPTURE (reset.button->id);
+        Rig rig { plain() };
+        rig.settings.reset[i] = true;
+        rig.play (0.01, silence);
+        const auto list = moved (rig);
+        REQUIRE (list.size() == reset.knobs.size());
+        for (std::size_t k = 0; k < list.size(); ++k)
+        {
+            CHECK (list[k].first == reset.knobs[k]->id);
+            CHECK (std::abs (list[k].second - (reset.toZero ? 0.0f : reset.knobs[k]->defaultValue)) < 0.0001f);
+        }
+        rig.play (0.1, silence);   // still held
+        CHECK (moved (rig).empty());
+
+        auto held = plain();
+        held.reset[i] = true;
+        Rig loaded { held };
+        loaded.play (0.1, silence);
+        CHECK (moved (loaded).empty());
+    }
 }
 
 TEST_CASE ("The delays hear the input, the loop or both, as Delay Feed says", "[capsule]")

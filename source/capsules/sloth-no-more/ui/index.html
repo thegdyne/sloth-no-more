@@ -40,6 +40,11 @@
   #inputDb { width: 56px; }
   #inputMeter { width: 54px; }
   #pathRow { flex-wrap: nowrap; justify-content: space-between; }
+  .head { justify-content: space-between; height: 14px; }
+  .head::after { display: none; }
+  .resets { display: flex; gap: 8px; }
+  .box .resets .pill-ctrl { min-width: 74px; }
+  .resets .pill-btn { height: 21px; font-size: 10px; }
   .pick { display: flex; align-items: center; gap: 8px; }
   .pick .section-label { font-size: 11.5px; white-space: nowrap; }
 </style>
@@ -62,7 +67,7 @@
     <div class="screen"><canvas id="screen" width="2132" height="352"></canvas></div>
 
     <div class="box" id="delaysBox">
-      <div class="section-label"><span>Three Delays</span></div>
+      <div class="section-label head"><span>Three Delays</span><div class="resets" id="delaysResets"></div></div>
       <div class="controls" id="delayRow"></div>
       <div class="controls" id="pathRow">
         <div class="pick" id="pathPick"></div>
@@ -70,7 +75,7 @@
       </div>
     </div>
     <div class="box" id="freezeBox">
-      <div class="section-label"><span>Freeze</span></div>
+      <div class="section-label head"><span>Freeze</span><div class="resets" id="freezeResets"></div></div>
       <div class="controls" id="freezeRow"></div>
       <div class="controls big" id="freezeButton"></div>
     </div>
@@ -80,7 +85,7 @@
       <div class="controls big" id="slothButtons"></div>
     </div>
     <div class="box" id="outputBox">
-      <div class="section-label"><span>Output</span></div>
+      <div class="section-label head"><span>Output</span><div class="resets" id="outputResets"></div></div>
       <div class="controls faders" id="outRow"></div>
     </div>
   </div>
@@ -93,9 +98,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // ---- controls. The plugin has the same ids, ranges and defaults (../Parameters.h) ----
   const c = Lab.controls([
     // Three Delays
-    { id: "delay_1",     name: "Delay 1",  min: 20,   max: 1200, def: 240, unit: "ms", cc: 21, skew: 0.45 },
-    { id: "delay_2",     name: "Delay 2",  min: 20,   max: 1200, def: 360, unit: "ms", cc: 22, skew: 0.45 },
-    { id: "delay_3",     name: "Delay 3",  min: 20,   max: 1200, def: 540, unit: "ms", cc: 23, skew: 0.45 },
+    { id: "delay_1",     name: "Delay 1",  min: 20,   max: 2000, def: 240, unit: "ms", cc: 21, skew: 0.45 },
+    { id: "delay_2",     name: "Delay 2",  min: 20,   max: 2000, def: 360, unit: "ms", cc: 22, skew: 0.45 },
+    { id: "delay_3",     name: "Delay 3",  min: 20,   max: 2000, def: 540, unit: "ms", cc: 23, skew: 0.45 },
     { id: "feedback",    name: "Feedback", min: 0,    max: 1,    def: 0.5, unit: "%",  cc: 24 },
     { id: "cross",       name: "Cross",    min: 0,    max: 1,    def: 0.3, unit: "%",  cc: 25 },
     // How far its sloth moves each delay's time, and which way
@@ -134,6 +139,12 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "delay_feed",  name: "Delay Feed", labels: ["INPUT", "BOTH", "LOOP"], def: 1, cc: 86 },
     { id: "input_level", name: "Input",    min: -24,  max: 24,   def: 0,    unit: "dB", cc: 47 },
     { id: "input_mute",  name: "Mute",     kind: "toggle", def: 0, cc: 87 },
+    { id: "delays_reset", name: "Reset", kind: "trigger", cc: 101 },
+    { id: "delays_mod_reset", name: "Reset Mod", kind: "trigger", cc: 102 },
+    { id: "freeze_reset", name: "Reset", kind: "trigger", cc: 103 },
+    { id: "freeze_mod_reset", name: "Reset Mod", kind: "trigger", cc: 104 },
+    { id: "output_reset", name: "Reset", kind: "trigger", cc: 105 },
+    { id: "output_mod_reset", name: "Reset Mod", kind: "trigger", cc: 106 },
     { id: "fine",        name: "Fine",     kind: "toggle", def: 0, cc: 99 }
   ]);
 
@@ -212,6 +223,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   put("fineButton", Lab.fineButton(c.fine));
 
+  // Resets. The plugin does this too, for a CC (../Resets.h has the same lists); here it works while the host isn't playing.
+  const resets = [
+    ["delaysResets", "delays_reset", false, ["delay_1", "delay_2", "delay_3", "feedback", "cross"]],
+    ["delaysResets", "delays_mod_reset", true, ["delay_1_mod", "delay_2_mod", "delay_3_mod"]],
+    ["freezeResets", "freeze_reset", false, ["buf_pos", "buf_size", "buf_pitch"]],
+    ["freezeResets", "freeze_mod_reset", true, ["buf_pos_mod", "buf_size_mod", "buf_pitch_mod"]],
+    ["outputResets", "output_reset", false, ["grit", "width", "out_1_lvl", "out_2_lvl", "out_3_lvl", "mix"]],
+    ["outputResets", "output_mod_reset", true, ["out_1_mod", "out_2_mod", "out_3_mod"]]
+  ];
+  const starts = Object.fromEntries(Object.entries(c).map(([id, control]) => [id, control.getScaledValue()]));
+  for (const [row, id, toZero, knobs] of resets)
+    put(row, Lab.button(c[id])).el.addEventListener("click", () => { for (const knob of knobs) c[knob].setScaledValue(toZero ? 0 : starts[knob]); });
+
   Lab.plainKnob(document.getElementById("inputDial"), c.input_level, { size: 27, reset: c.input_level.reset, grab: document.getElementById("inputKnob") });
   put("inputMute", Lab.button(c.input_mute));
   const sayInput = () => { document.getElementById("inputDb").textContent = (c.input_level.getScaledValue() > 0 ? "+" : "") + c.input_level.getScaledValue().toFixed(1) + " dB"; };
@@ -251,14 +275,22 @@ document.addEventListener("DOMContentLoaded", () => {
     // Each echo: where it lands in time, how loud it is, and where it sits from left to right.
     const along = left + 40, length = 1290, panAt = along + length + 90, panWide = 240;
     ctx.fillStyle = ink(0.35);
-    for (const ms of [0, 250, 500, 750, 1000, 1250]) {
-      const x = along + ms / 1300 * length;
+    // The short end gets more room. Past the line they break up.
+    const reach = ms => along + Math.pow(Math.min(2600, ms) / 2600, 0.6) * length, line = reach(t.line);
+    ctx.fillStyle = "rgba(232, 118, 92, 0.16)";
+    ctx.fillRect(line, 172, along + length - line, 138);
+    ctx.fillStyle = "rgba(255, 143, 90, 0.75)";
+    ctx.fillRect(line, 172, 2, 138);
+    ctx.textAlign = "right"; ctx.fillText("BREAKS UP", along + length - 10, 194); ctx.textAlign = "left";
+    ctx.fillStyle = ink(0.35);
+    for (const ms of [0, 100, 250, 500, 1000, 2000]) {
+      const x = reach(ms);
       ctx.fillRect(x, 172, 1, 138);
-      ctx.fillText(ms + (ms === 1250 ? " ms" : ""), x + 6, 340);
+      ctx.fillText(ms + (ms === 2000 ? " ms" : ""), x + 6, 340);
     }
     ctx.fillText("L", panAt - 4, 340); ctx.fillText("R", panAt + panWide - 8, 340);
     for (let i = 0; i < 3; i++) {
-      const y = 194 + i * 46, x = along + Math.min(1300, t.ms[i]) / 1300 * length;
+      const y = 194 + i * 46, x = reach(t.ms[i]);
       ctx.fillStyle = colours[i];
       ctx.fillText(i + 1, left, y + 8);
       ctx.globalAlpha = 0.25;
@@ -293,7 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // What the plugin last sent (live() in ../Capsule.h), as it is before it has sent anything.
   const heard = {
-    aim: [240, 360, 540], ms: [240, 360, 540], level: [0.8, 0.8, 0.8], pan: [-0.7, 0, 0.7], loud: [0, 0, 0], loop: [1, 0.8, 0],
+    aim: [240, 360, 540], ms: [240, 360, 540], level: [0.8, 0.8, 0.8], pan: [-0.7, 0, 0.7], loud: [0, 0, 0], loop: [1, 0.8, 0], line: [540],
     slothX: [-0.5, 0, 0.5], slothY: [0, 0, 0], view: [0, 0.8, 0.2, 0], wave: new Array(200).fill(0)
   };
 
@@ -306,11 +338,11 @@ document.addEventListener("DOMContentLoaded", () => {
       waiting = false;
       const [frozen, start, size, head] = heard.view;
       for (let i = 0; i < 3; i++) {
-        delays[i](ringAt(heard.aim[i], 20, 1200, 0.45));
+        delays[i](ringAt(heard.aim[i], 20, 2000, 0.45));
         levels[i](heard.level[i]);
       }
       loop[0](heard.loop[0]); loop[1](ringAt(heard.loop[1], 0.04, 4, 0.4)); loop[2](ringAt(heard.loop[2], -24, 24));
-      draw({ frozen, start, size, head, wave: heard.wave, ms: heard.ms, level: heard.level, loud: heard.loud, pan: heard.pan,
+      draw({ line: heard.line[0], frozen, start, size, head, wave: heard.wave, ms: heard.ms, level: heard.level, loud: heard.loud, pan: heard.pan,
         on: c.chaos.isOn(), x: heard.slothX, y: heard.slothY });
     });
   }

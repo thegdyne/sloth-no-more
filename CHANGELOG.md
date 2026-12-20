@@ -4,8 +4,10 @@
 
 First build, from the Sloth No More sketch (v7).
 
-- **Three dirty delays,** side by side or one into the next, with one Feedback and one Cross.
+- **Three dirty delays,** side by side or one into the next, with one Feedback and one Cross. Long delays break up the way a PT2399
+  does, and Feedback howls from 80% up.
 - **Input** with a Mute and a meter, and a switch for what the delays hear: the input, the frozen loop or both.
 - **Freeze:** loops what was just played, with Position, Size and Pitch. The dry sound carries on.
 - **Three sloths,** slow chaotic movers. An attenuverter each for the delay times, the loop and the levels, and Roam for the places.
+- **Reset** and **Reset Mod** for the delays, Freeze and Output.
 - **MIDI:** the sketch's CCs, FINE on CC 99, and MIDI learn.

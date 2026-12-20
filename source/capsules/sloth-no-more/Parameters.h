@@ -3,13 +3,13 @@
 #include "../../params/Params.h"
 
 // Sloth No More's parameters: every control on the page (ui/index.html), with the sketch's ids, ranges, defaults and
-// CCs (handoff/sketch.html), and since then Input, its Mute, Delay Feed and FINE. A percentage is 0 to 100 here and 0 to 1 on the page, which the plugin doesn't
+// CCs (handoff/sketch.html), and since then Input, its Mute, Delay Feed, the Resets and FINE. A percentage is 0 to 100 here and 0 to 1 on the page, which the plugin doesn't
 // see: they exchange positions.
 namespace capsule::param
 {
-inline constexpr params::FloatParameter delay1 { "delay_1", "Delay 1", 20.0f, 1200.0f, 240.0f, 0.45f, "ms", 1 };
-inline constexpr params::FloatParameter delay2 { "delay_2", "Delay 2", 20.0f, 1200.0f, 360.0f, 0.45f, "ms", 1 };
-inline constexpr params::FloatParameter delay3 { "delay_3", "Delay 3", 20.0f, 1200.0f, 540.0f, 0.45f, "ms", 1 };
+inline constexpr params::FloatParameter delay1 { "delay_1", "Delay 1", 20.0f, 2000.0f, 240.0f, 0.45f, "ms", 1 };
+inline constexpr params::FloatParameter delay2 { "delay_2", "Delay 2", 20.0f, 2000.0f, 360.0f, 0.45f, "ms", 1 };
+inline constexpr params::FloatParameter delay3 { "delay_3", "Delay 3", 20.0f, 2000.0f, 540.0f, 0.45f, "ms", 1 };
 inline constexpr params::FloatParameter delay1Mod { "delay_1_mod", "Delay 1 Mod", -100.0f, 100.0f, 35.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter delay2Mod { "delay_2_mod", "Delay 2 Mod", -100.0f, 100.0f, 35.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter delay3Mod { "delay_3_mod", "Delay 3 Mod", -100.0f, 100.0f, 35.0f, 1.0f, "%", 1 };
@@ -48,6 +48,13 @@ inline constexpr params::BoolParameter sloths { "chaos", "Sloths On", true, 1 };
 inline constexpr params::BoolParameter kick { "chaos_kick", "Kick", false, 1 };
 inline constexpr params::BoolParameter bypass { "bypass", "Bypass", false, 1 };
 inline constexpr params::BoolParameter inputMute { "input_mute", "Input Mute", false, 1 };
+// Pressed: which controls they move is in Resets.h.
+inline constexpr params::BoolParameter delaysReset { "delays_reset", "Delays Reset", false, 1 };
+inline constexpr params::BoolParameter delaysModReset { "delays_mod_reset", "Delays Mod Reset", false, 1 };
+inline constexpr params::BoolParameter freezeReset { "freeze_reset", "Freeze Reset", false, 1 };
+inline constexpr params::BoolParameter freezeModReset { "freeze_mod_reset", "Freeze Mod Reset", false, 1 };
+inline constexpr params::BoolParameter outputReset { "output_reset", "Output Reset", false, 1 };
+inline constexpr params::BoolParameter outputModReset { "output_mod_reset", "Output Mod Reset", false, 1 };
 // Held: CCs move knobs finely, as Shift does a drag.
 inline constexpr params::BoolParameter fine { "fine", "Fine", false, 1 };
 
@@ -58,5 +65,7 @@ inline constexpr std::array floats {
     &level1, &level2, &level3, &level1Mod, &level2Mod, &level3Mod, &mix, &input
 };
 inline constexpr std::array stepped { &path, &feed };
-inline constexpr std::array bools { &freeze, &sloths, &kick, &bypass, &inputMute, &fine };
+inline constexpr std::array bools { &freeze, &sloths, &kick, &bypass, &inputMute, &fine,
+    &delaysReset, &delaysModReset, &freezeReset, &freezeModReset, &outputReset, &outputModReset
+};
 }

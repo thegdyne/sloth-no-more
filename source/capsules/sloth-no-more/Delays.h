@@ -1,16 +1,18 @@
 #pragma once
 
 #include "../../library/rumination-lab/sound/Drive.h"
+#include "Breakup.h"
 #include "Glide.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <vector>
 
 // Three dirty delays, and how they feed each other. Grit drives what goes in, then makes each delay duller and its
-// chip slower.
+// chip slower. Past a certain length a delay breaks up (Breakup.h), and Grit brings that nearer.
 namespace capsule
 {
 class Delays
@@ -33,16 +35,19 @@ public:
     struct Shown
     {
         Three aim {}, ms {}, level {}, place {}, loud {};
+        double line = 700.0;   // ms, where they start to break up
     };
 
     void prepare (double newRate, const Settings& s, const Moves& m)
     {
         rate = newRate;
-        const auto length = static_cast<std::size_t> (rate * 2.6);
+        const auto length = static_cast<std::size_t> (rate * 2.8);
+        auto seed = std::uint32_t { 0 };
         for (auto& stage : stages)
         {
             stage = {};
             stage.line.assign (length, 0.0f);
+            stage.breakup.prepare (rate, ++seed);
         }
         quick = glideOver (0.015, rate);
         slow = glideOver (0.12, rate);
@@ -53,20 +58,24 @@ public:
         for (auto* glide : { &makeUp, &self, &next, &ring, &chain })
             glide->jump();
         for (auto& stage : stages)
+        {
+            stage.breakup.jump();
             for (auto* glide : { &stage.time, &stage.level, &stage.left, &stage.right })
                 glide->jump();
+        }
     }
 
     // Every tickSamples.
     void set (const Settings& s, const Moves& m) noexcept
     {
-        // Feedback is how long it goes on. Cross is how much of it goes to the next delay and not to itself. The gain
-        // round any loop is never above Feedback, so it can't run away until Feedback is right at the top.
-        const auto all = s.feedback * 1.04, own = all * (1.0 - s.cross);
-        const auto rest = std::max (0.0, 1.0 - own);
+        // Feedback is how long it goes on. Cross is how much of it goes to the next delay and not to itself. Up to 80%
+        // the gain round any loop is never above Feedback, so the repeats always die away. From there it climbs past 1.
+        const auto danger = std::clamp ((s.feedback - 0.8) / 0.2, 0.0, 1.0);
+        const auto all = s.feedback * 1.04 + 0.25 * danger * danger, own = all * (1.0 - s.cross);
+        const auto held = std::pow (std::max (0.02, 1.0 - own), 3.0 * (1.0 - danger));
         self.to = own;
         next.to = s.chain ? 0.0 : all * s.cross;
-        ring.to = s.chain ? all * s.cross * rest * rest * rest : 0.0;
+        ring.to = s.chain ? all * s.cross * held : 0.0;
         chain.to = s.chain ? 1.0 : 0.0;
 
         const auto push = 1.0 + s.grit * s.grit * 14.0;
@@ -76,10 +85,12 @@ public:
         rough = std::clamp (s.grit * 1.5 - 0.15, 0.0, 1.0);
         const auto brightest = 10500.0 * std::pow (0.2, s.grit);
 
+        shown.line = Breakup::lineMs (s.grit);
+
         for (std::size_t k = 0; k < count; ++k)
         {
             auto& stage = stages[k];
-            const auto ms = std::clamp (s.ms[k] * std::exp2 (m.octaves[k]), 20.0, 2400.0);
+            const auto ms = std::clamp (s.ms[k] * std::exp2 (m.octaves[k]), 20.0, 2600.0);
             const auto place = std::clamp ((static_cast<double> (k) - 1.0) * s.width + m.place[k], -1.0, 1.0);
             const auto angle = (place + 1.0) * std::numbers::pi / 4.0;
             stage.time.to = ms * 0.001 * rate;
@@ -87,6 +98,7 @@ public:
             stage.left.to = std::cos (angle);
             stage.right.to = std::sin (angle);
             stage.dull = 1.0 - std::exp (-2.0 * std::numbers::pi * brightest / (1.0 + ms / 1600.0) / rate);
+            stage.breakup.set (ms, s.grit);
             shown.aim[k] = ms;
             shown.ms[k] = stage.time.now / rate * 1000.0;
             shown.level[k] = stage.level.to;
@@ -132,6 +144,7 @@ private:
     {
         std::vector<float> line;
         std::size_t at = 0;
+        Breakup breakup;
         Glide time, level, left, right;   // time in samples
         double dull = 1.0, phase = 0.0, held = 0.0, low = 0.0, lastLow = 0.0, out = 0.0, loud = 0.0;
     };
@@ -139,7 +152,7 @@ private:
     double run (Stage& stage, double in) const noexcept
     {
         stage.line[stage.at] = static_cast<float> (std::tanh (in));
-        const auto late = read (stage, stage.time.tick (slow));
+        const auto late = stage.breakup.tick (read (stage, stage.time.tick (slow)));
         stage.at = stage.at + 1 < stage.line.size() ? stage.at + 1 : 0;
 
         // The chip: a sample and hold, then the low-pass and a DC blocker.
@@ -153,7 +166,10 @@ private:
         stage.out = stage.low - stage.lastLow + blocker * stage.out;
         stage.lastLow = stage.low;
         if (! isSane (stage.out))
+        {
             stage.out = stage.low = stage.lastLow = stage.held = 0.0;
+            stage.breakup.clear();
+        }
         return stage.out;
     }
 

@@ -37,6 +37,12 @@
     { "id": "chaos_kick", "name": "Kick", "kind": "trigger", "cc": 84, "reaction": "momentary" },
     { "id": "bypass", "name": "Bypass", "kind": "toggle", "cc": 85 },
     { "id": "input_mute", "name": "Input Mute", "kind": "toggle", "cc": 87 },
+    { "id": "delays_reset", "name": "Delays Reset", "kind": "trigger", "cc": 101, "reaction": "momentary" },
+    { "id": "delays_mod_reset", "name": "Delays Mod Reset", "kind": "trigger", "cc": 102, "reaction": "momentary" },
+    { "id": "freeze_reset", "name": "Freeze Reset", "kind": "trigger", "cc": 103, "reaction": "momentary" },
+    { "id": "freeze_mod_reset", "name": "Freeze Mod Reset", "kind": "trigger", "cc": 104, "reaction": "momentary" },
+    { "id": "output_reset", "name": "Output Reset", "kind": "trigger", "cc": 105, "reaction": "momentary" },
+    { "id": "output_mod_reset", "name": "Output Mod Reset", "kind": "trigger", "cc": 106, "reaction": "momentary" },
     { "id": "fine", "name": "Fine", "kind": "toggle", "cc": 99, "reaction": "momentary" }
   ]
 }

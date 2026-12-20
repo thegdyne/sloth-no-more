@@ -5,6 +5,7 @@
 #include "Glide.h"
 #include "Modulation.h"
 #include "Parameters.h"
+#include "Resets.h"
 #include "Sloths.h"
 #include <algorithm>
 #include <array>
@@ -36,6 +37,7 @@ struct Settings
     double mix = 0.5, inputDb = 0.0;
     bool inputMuted = false;
     bool bypass = false, kick = false;
+    std::array<bool, resets.size()> reset {};   // pressed, as in Resets.h
 };
 
 class Capsule
@@ -44,7 +46,12 @@ public:
     // A frozen loop sounds on with nothing coming in.
     static constexpr double tailSeconds = std::numeric_limits<double>::infinity();
     // What is frozen isn't saved, so a project that came back frozen would loop silence. The others are held.
-    static constexpr std::array notSaved { param::freeze.id, param::kick.id, param::fine.id };
+    static constexpr auto notSaved = [] {
+        std::array<const char*, 3 + resets.size()> ids { param::freeze.id, param::kick.id, param::fine.id };
+        for (std::size_t i = 0; i < resets.size(); ++i)
+            ids[3 + i] = resets[i].button->id;
+        return ids;
+    }();
     static constexpr const params::BoolParameter* midiFine = &param::fine;
 
     Capsule() : Capsule (freshSeed()) {}
@@ -80,6 +87,8 @@ public:
         s.inputMuted = isOn (param::inputMute);
         s.bypass = isOn (param::bypass);
         s.kick = isOn (param::kick);
+        for (std::size_t i = 0; i < resets.size(); ++i)
+            s.reset[i] = isOn (*resets[i].button);
         return s;
     }
 
@@ -95,6 +104,8 @@ public:
             glide->jump();
         kickHeld = settings.kick;
         kickNext = false;
+        resetHeld = settings.reset;
+        resetNext = {};
         untilTick = 0;
     }
 
@@ -104,6 +115,9 @@ public:
         if (settings.kick && ! kickHeld)
             kickNext = true;
         kickHeld = settings.kick;
+        for (std::size_t i = 0; i < resets.size(); ++i)
+            resetNext[i] = resetNext[i] || (settings.reset[i] && ! resetHeld[i]);
+        resetHeld = settings.reset;
         aim (settings);
         auto peakLeft = 0.0f, peakRight = 0.0f, inPeakLeft = 0.0f, inPeakRight = 0.0f;
         for (int i = 0; i < samples; ++i)
@@ -136,6 +150,16 @@ public:
         raise (shownInput[1], inPeakRight);
     }
 
+    // The knobs a Reset moves. The plugin sets them.
+    template <typename Out>
+    void takeMoves (Out&& out) noexcept
+    {
+        for (std::size_t i = 0; i < resets.size(); ++i)
+            if (std::exchange (resetNext[i], false))
+                for (const auto* knob : resets[i].knobs)
+                    out (*knob, resets[i].target (*knob));
+    }
+
     // For the page, from the message thread.
     template <typename Out>
     void live (Out&& out)
@@ -158,6 +182,7 @@ public:
         send ("level", shownLevel);
         send ("pan", shownPlace);
         send ("loud", shownLoud);
+        send ("line", shownLine);     // ms, past which a delay breaks up
         send ("loop", shownLoop);     // Position 0 to 1, Size in seconds, Pitch in semitones
         send ("slothX", shownX);
         send ("slothY", shownY);
@@ -226,6 +251,7 @@ private:
             put (shownX[k], signals.x[k]);
             put (shownY[k], signals.y[k]);
         }
+        put (shownLine[0], d.line);
         const auto& loop = freeze.where();
         put (shownLoop[0], loop.position);
         put (shownLoop[1], loop.length);
@@ -250,10 +276,12 @@ private:
     Delays delays;
     Glide input, fromInput, fromLoop, dry, wet, bypass;
     bool kickHeld = false, kickNext = false;
+    std::array<bool, resets.size()> resetHeld {}, resetNext {};
     int untilTick = 0;
 
     Values<2> shownPeaks {}, shownInput {};
     Values<3> shownAim {}, shownMs {}, shownLevel {}, shownPlace {}, shownLoud {}, shownX {}, shownY {}, shownLoop {};
     Values<4> shownView {};
+    Values<1> shownLine {};
 };
 }
