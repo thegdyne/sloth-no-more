@@ -14,7 +14,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <numbers>
 #include <type_traits>
 #include <utility>
@@ -43,8 +42,9 @@ struct Settings
 class Capsule
 {
 public:
-    // A frozen loop sounds on with nothing coming in.
-    static constexpr double tailSeconds = std::numeric_limits<double>::infinity();
+    // A frozen loop sounds on with nothing coming in. An hour, not infinity: release builds use fast maths, where
+    // infinity isn't safe to pass on.
+    static constexpr double tailSeconds = 3600.0;
     // What is frozen isn't saved, so a project that came back frozen would loop silence. The others are held.
     static constexpr auto notSaved = [] {
         std::array<const char*, 3 + resets.size()> ids { param::freeze.id, param::kick.id, param::fine.id };
@@ -98,6 +98,9 @@ public:
         rate = newRate;
         sloths.start (seed);
         freeze.prepare (rate);
+        // A host can prepare again while Freeze is on. At the same rate the loop is kept (Freeze.h); at a new one it is gone,
+        // so Freeze waits to be pressed again rather than looping silence.
+        freezeHeld = settings.freeze.on && ! freeze.isOn();
         delays.prepare (rate, settings.delays, settings.modulation.delays (sloths.signals()));
         quick = glideOver (0.015, rate);
         aim (settings);
@@ -110,7 +113,8 @@ public:
         untilTick = 0;
     }
 
-    // In place, stereo.
+    // In place, stereo. Kick and the Resets are read once a block, so a MIDI tap shorter than the host's buffer can be
+    // missed. A press of a button is always longer.
     void process (float* left, float* right, int samples, const Settings& settings) noexcept
     {
         if (settings.kick && ! kickHeld)
@@ -240,7 +244,10 @@ private:
         if (s.modulation.on)
             sloths.advance (static_cast<double> (tickSamples) / rate, s.modulation.speed);
         const auto& signals = sloths.signals();
-        freeze.set (s.freeze, s.modulation.freeze (signals));
+        freezeHeld = freezeHeld && s.freeze.on;
+        auto asked = s.freeze;
+        asked.on = asked.on && ! freezeHeld;
+        freeze.set (asked, s.modulation.freeze (signals));
         delays.set (s.delays, s.modulation.delays (signals));
 
         const auto& d = delays.show();
@@ -278,7 +285,7 @@ private:
     Freeze freeze;
     Delays delays;
     Glide input, fromInput, fromLoop, loopOut, dry, wet, bypass;
-    bool kickHeld = false, kickNext = false;
+    bool kickHeld = false, kickNext = false, freezeHeld = false;
     std::array<bool, resets.size()> resetHeld {}, resetNext {};
     int untilTick = 0;
 

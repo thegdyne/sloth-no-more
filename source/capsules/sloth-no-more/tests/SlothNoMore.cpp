@@ -227,6 +227,32 @@ TEST_CASE ("With Size at full, Position squeezes the loop, and the loop keeps pl
     CHECK (std::abs (view()[2] - 0.25f) < 0.02f);
 }
 
+TEST_CASE ("Prepared again while frozen: the loop stays at the same rate, and waits for Freeze at a new one", "[capsule]")
+{
+    auto s = plain();
+    s.feed = capsule::Settings::Feed::loop;   // only the loop is heard
+    Rig rig { s };
+    rig.play (5.0, [] (double t) { return tone (t); });
+    rig.settings.freeze.on = true;
+    rig.play (1.0, silence);
+    const auto before = loudness (rig.play (1.0, silence));
+    CHECK (before > 0.05);
+
+    rig.capsule->prepare (48000.0, rig.settings);
+    rig.play (1.0, silence);
+    CHECK (loudness (rig.play (1.0, silence)) > before * 0.8);
+
+    rig.capsule->prepare (96000.0, rig.settings);
+    rig.rate = 96000.0;
+    rig.play (1.0, [] (double t) { return tone (t); });
+    CHECK (loudness (rig.play (0.5, silence)) < 0.0001);
+    rig.settings.freeze.on = false;
+    rig.play (0.1, [] (double t) { return tone (t); });
+    rig.settings.freeze.on = true;
+    rig.play (1.0, silence);
+    CHECK (loudness (rig.play (1.0, silence)) > 0.05);
+}
+
 TEST_CASE ("Freeze with little or nothing recorded is safe", "[capsule]")
 {
     auto s = plain();

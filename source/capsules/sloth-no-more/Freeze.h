@@ -37,6 +37,9 @@ public:
 
     void prepare (double newRate)
     {
+        // Prepared again at the same rate, by a host's buffer change or restart: what was recorded and frozen stays.
+        if (std::abs (newRate - rate) < 0.5 && keep > 1)
+            return;
         rate = newRate;
         keep = static_cast<std::size_t> (seconds * rate);
         // The spare half second is for copying a frozen part out before it is recorded over.
