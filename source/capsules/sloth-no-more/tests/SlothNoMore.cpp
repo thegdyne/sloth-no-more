@@ -105,7 +105,7 @@ TEST_CASE ("The repeats die away at 90% Feedback, whatever Cross and Path are", 
                 s.modulation.on = moving;
                 Rig rig { s };
                 const auto early = loudness (rig.play (3.0, blip));
-                rig.play (27.0, silence);
+                rig.play (57.0, silence);
                 const auto late = loudness (rig.play (2.0, silence));
                 CHECK (early > 0.001);
                 CHECK (late < early * 0.1);

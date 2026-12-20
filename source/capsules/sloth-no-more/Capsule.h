@@ -15,8 +15,6 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
-#include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -77,15 +75,6 @@ public:
         s.bypass = isOn (param::bypass);
         s.kick = isOn (param::kick);
         return s;
-    }
-
-    // Pitch says what is heard, which is whole semitones. The rest have the usual readout.
-    static std::string describe (std::string_view id, const Settings& s)
-    {
-        if (id != param::pitch.id)
-            return {};
-        const auto semitones = static_cast<int> (std::lround (s.freeze.semitones));
-        return (semitones > 0 ? "+" : "") + std::to_string (semitones) + " st";
     }
 
     void prepare (double newRate, const Settings& settings)
