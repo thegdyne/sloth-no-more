@@ -33,13 +33,16 @@ How the signal path works: [ARCHITECTURE.md](ARCHITECTURE.md). Default MIDI CCs:
 | Level 1 | `out_1_lvl` | Knob | 0 to 100 % | 80 % |
 | Level 2 | `out_2_lvl` | Knob | 0 to 100 % | 80 % |
 | Level 3 | `out_3_lvl` | Knob | 0 to 100 % | 80 % |
-| Level 1 Mod | `out_1_mod` | Knob | -100 to 100 % | 40 % |
-| Level 2 Mod | `out_2_mod` | Knob | -100 to 100 % | 40 % |
-| Level 3 Mod | `out_3_mod` | Knob | -100 to 100 % | 40 % |
+| Level 1 Mod | `out_1_mod` | Knob | -100 to 100 % | 25 % |
+| Level 2 Mod | `out_2_mod` | Knob | -100 to 100 % | 25 % |
+| Level 3 Mod | `out_3_mod` | Knob | -100 to 100 % | 25 % |
 | Mix | `mix` | Knob | 0 to 100 % | 50 % |
+| Input | `input_level` | Knob | -24 to 24 dB | 0 dB |
 | Path | `path` | Steps | Side by Side, One into the Next | Side by Side |
+| Delay Feed | `delay_feed` | Steps | Input, Both, Loop | Both |
 | Freeze | `buf_freeze` | Switch | Off, On | Off |
 | Sloths On | `chaos` | Switch | Off, On | On |
 | Kick | `chaos_kick` | Switch | Off, On | Off |
 | Bypass | `bypass` | Switch | Off, On | Off |
+| Input Mute | `input_mute` | Switch | Off, On | Off |
 | Fine | `fine` | Switch | Off, On | Off |
