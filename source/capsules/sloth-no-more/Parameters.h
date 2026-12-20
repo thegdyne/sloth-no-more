@@ -16,8 +16,8 @@ inline constexpr params::FloatParameter delay3Mod { "delay_3_mod", "Delay 3 Mod"
 inline constexpr params::FloatParameter feedback { "feedback", "Feedback", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter cross { "cross", "Cross", 0.0f, 100.0f, 30.0f, 1.0f, "%", 1 };
 
-inline constexpr params::FloatParameter position { "buf_pos", "Freeze Position", 0.0f, 100.0f, 100.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter size { "buf_size", "Freeze Size", 0.04f, 4.0f, 0.8f, 0.4f, "s", 1 };
+inline constexpr params::FloatParameter position { "buf_pos", "Freeze Position", 0.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter size { "buf_size", "Freeze Size", 0.04f, 4.0f, 4.0f, 0.4f, "s", 1 };
 inline constexpr params::FloatParameter pitch { "buf_pitch", "Freeze Pitch", -24.0f, 24.0f, 0.0f, 1.0f, "st", 1 };   // whole semitones are heard
 inline constexpr params::FloatParameter positionMod { "buf_pos_mod", "Freeze Position Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter sizeMod { "buf_size_mod", "Freeze Size Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
@@ -35,8 +35,8 @@ inline constexpr params::FloatParameter level1Mod { "out_1_mod", "Level 1 Mod", 
 inline constexpr params::FloatParameter level2Mod { "out_2_mod", "Level 2 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter level3Mod { "out_3_mod", "Level 3 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
 // The frozen loop, straight to the output.
-inline constexpr params::FloatParameter loopLevel { "loop_level", "Loop", 0.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter mix { "mix", "Mix", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter loopLevel { "loop_level", "Loop / Out", 0.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter mix { "mix", "In / Out", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
 
 // Everything that comes in: what is heard, recorded and sent to the delays.
 inline constexpr params::FloatParameter input { "input_level", "Input", -24.0f, 24.0f, 0.0f, 1.0f, "dB", 1 };

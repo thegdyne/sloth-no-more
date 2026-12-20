@@ -20,8 +20,8 @@ public:
     struct Settings
     {
         bool on = false;
-        double position = 1.0;    // 0 the oldest, 1 what was just played
-        double length = 0.8;      // seconds
+        double position = 0.0;    // 0 the oldest, 1 what was just played
+        double length = 4.0;      // seconds
         double semitones = 0.0;
     };
     struct Moves
@@ -31,7 +31,7 @@ public:
     // Where the sloths have taken each control.
     struct Now
     {
-        double position = 1.0, length = 0.8, semitones = 0.0;
+        double position = 0.0, length = 4.0, semitones = 0.0;
     };
 
     void prepare (double newRate)

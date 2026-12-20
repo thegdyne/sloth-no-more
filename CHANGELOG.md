@@ -9,6 +9,7 @@ First build, from the Sloth No More sketch (v7).
 - **Input** with a Mute and a meter, and a switch for what the delays hear: the input, the frozen loop or both.
 - **Freeze:** loops what was just played, with Position, Size and Pitch. The dry sound carries on.
 - **Three sloths,** slow chaotic movers. An attenuverter each for the delay times, the loop and the levels, and Roam for the places.
-- **Loop:** the frozen loop straight to the output.
+- **Loop / Out:** the frozen loop straight to the output. **In / Out** is the old Mix.
+- **Freeze** starts, and resets, on the whole four seconds.
 - **Reset** and **Reset Mod** for the delays, Freeze and Output.
 - **MIDI:** the sketch's CCs, FINE on CC 99, and MIDI learn.
