@@ -21,8 +21,8 @@ Stereo out; the input is mono or stereo. In `PluginProcessor::processBlock`:
 
 1. MIDI CCs are applied to parameters (`receiveMidi`, see SPEC.md "MIDI control").
 2. A mono input is copied to the right channel.
-3. The capsule's `process`, in place. Sloth No More (`Capsule.h`): the input summed to mono goes through `Freeze`, then
-   `Delays`, then Mix with the stereo input, a ceiling that leaves anything under 0.7 alone, and Bypass.
+3. The capsule's `process`, in place. Sloth No More (`Capsule.h`): Input and its Mute, then `Freeze` records the sound in
+   mono. Delay Feed sends what comes in, the frozen loop or both to `Delays`. Then Mix with the stereo input, a ceiling that leaves anything under 0.7 alone, and Bypass.
 
 `Sloths.h` is three chaotic movers. `Modulation.h` has the table of which one moves which control, and how far; the page's S1 to S3 tags
 say the same, so change both. Controls and the sloths are worked out every 32 samples, counted from the start, so the host's buffer size

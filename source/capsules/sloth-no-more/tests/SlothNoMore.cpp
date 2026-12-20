@@ -268,19 +268,80 @@ TEST_CASE ("No two controls of a kind share a sloth, and two copies don't move t
     CHECK (high > 0.4);
 }
 
-TEST_CASE ("A level's attenuverter only turns it down, and switching the sloths off puts everything back", "[capsule]")
+TEST_CASE ("The delays hear the input, the loop or both, as Delay Feed says", "[capsule]")
+{
+    using Feed = capsule::Settings::Feed;
+    for (const auto feed : { Feed::input, Feed::both, Feed::loop })
+    {
+        CAPTURE (static_cast<int> (feed));
+        auto s = plain();
+        s.feed = feed;
+        const auto play = [] (double t) { return tone (t); };
+
+        // Not frozen: only the input is there to hear.
+        Rig rig { s };
+        rig.play (2.0, play);
+        const auto fromInput = loudness (rig.play (0.5, play));
+        CHECK ((feed == Feed::loop ? fromInput < 0.0001 : fromInput > 0.03));
+
+        // Frozen, with nothing coming in: only the loop is.
+        rig.settings.freeze.on = true;
+        rig.play (2.0, silence);
+        const auto fromLoop = loudness (rig.play (1.0, silence));
+        CHECK ((feed == Feed::input ? fromLoop < 0.0001 : fromLoop > 0.03));
+    }
+}
+
+TEST_CASE ("Input sets what is heard and recorded, and Mute stops it but not the loop", "[capsule]")
+{
+    auto s = plain();
+    s.mix = 0.0;
+    Rig rig { s };
+    const auto play = [] (double t) { return tone (t, 220.0, 0.1); };
+    rig.play (0.5, play);
+    const auto usual = loudness (rig.play (0.5, play));
+    rig.settings.inputDb = 6.0;
+    rig.play (0.5, play);
+    const auto louder = loudness (rig.play (0.5, play));
+    CHECK (louder > usual * 1.95);
+    CHECK (louder < usual * 2.05);
+
+    rig.settings.inputMuted = true;
+    rig.settings.freeze.on = true;
+    rig.play (0.5, play);
+    CHECK (loudness (rig.play (0.5, play)) < 0.0001);
+    rig.settings.mix = 1.0;
+    rig.play (1.0, play);
+    CHECK (loudness (rig.play (1.0, play)) > 0.03);
+}
+
+TEST_CASE ("A level's attenuverter moves it both ways, and switching the sloths off puts everything back", "[capsule]")
 {
     capsule::Sloths sloths;
     sloths.start (7);
     capsule::Modulation m;
     m.level = { 1.0, -1.0, 0.5 };
     m.position = m.size = m.pitch = 1.0;
-    for (int i = 0; i < 20000; ++i)
+    std::array<double, 3> lowest {}, highest {};
+    auto opposite = true;
+    for (int i = 0; i < 60000; ++i)
     {
         sloths.advance (0.001, 8.0);
-        for (const auto gain : m.delays (sloths.signals()).gain)
-            if (gain < 0.0 || gain > 1.0)
-                FAIL ("a gain of " << gain);
+        const auto lift = m.delays (sloths.signals()).lift;
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            lowest[k] = std::min (lowest[k], lift[k]);
+            highest[k] = std::max (highest[k], lift[k]);
+        }
+        auto turned = m;
+        turned.level[0] = -m.level[0];
+        opposite = opposite && std::abs (lift[0] + turned.delays (sloths.signals()).lift[0]) < 1e-12;
+    }
+    CHECK (opposite);
+    for (std::size_t k = 0; k < 3; ++k)
+    {
+        CHECK (lowest[k] < -0.5 * std::abs (m.level[k]));
+        CHECK (highest[k] > 0.5 * std::abs (m.level[k]));
     }
     m.on = false;
     const auto delays = m.delays (sloths.signals());
@@ -288,7 +349,7 @@ TEST_CASE ("A level's attenuverter only turns it down, and switching the sloths 
     for (std::size_t k = 0; k < 3; ++k)
     {
         CHECK (std::abs (delays.octaves[k]) < 1e-12);
-        CHECK (std::abs (delays.gain[k] - 1.0) < 1e-12);
+        CHECK (std::abs (delays.lift[k]) < 1e-12);
         CHECK (std::abs (delays.place[k]) < 1e-12);
     }
     CHECK (std::abs (freeze.position) + std::abs (freeze.octaves) + std::abs (freeze.semitones) < 1e-12);

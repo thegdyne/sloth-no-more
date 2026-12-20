@@ -3,7 +3,7 @@
 #include "../../params/Params.h"
 
 // Sloth No More's parameters: every control on the page (ui/index.html), with the sketch's ids, ranges, defaults and
-// CCs (handoff/sketch.html), and FINE. A percentage is 0 to 100 here and 0 to 1 on the page, which the plugin doesn't
+// CCs (handoff/sketch.html), and since then Input, its Mute, Delay Feed and FINE. A percentage is 0 to 100 here and 0 to 1 on the page, which the plugin doesn't
 // see: they exchange positions.
 namespace capsule::param
 {
@@ -31,17 +31,23 @@ inline constexpr params::FloatParameter width { "width", "Width", 0.0f, 100.0f, 
 inline constexpr params::FloatParameter level1 { "out_1_lvl", "Level 1", 0.0f, 100.0f, 80.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter level2 { "out_2_lvl", "Level 2", 0.0f, 100.0f, 80.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter level3 { "out_3_lvl", "Level 3", 0.0f, 100.0f, 80.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter level1Mod { "out_1_mod", "Level 1 Mod", -100.0f, 100.0f, 40.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter level2Mod { "out_2_mod", "Level 2 Mod", -100.0f, 100.0f, 40.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter level3Mod { "out_3_mod", "Level 3 Mod", -100.0f, 100.0f, 40.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter level1Mod { "out_1_mod", "Level 1 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter level2Mod { "out_2_mod", "Level 2 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter level3Mod { "out_3_mod", "Level 3 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter mix { "mix", "Mix", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
 
+// Everything that comes in: what is heard, recorded and sent to the delays.
+inline constexpr params::FloatParameter input { "input_level", "Input", -24.0f, 24.0f, 0.0f, 1.0f, "dB", 1 };
+
 inline constexpr params::SteppedParameter path { "path", "Path", { "Side by Side", "One into the Next" }, 2, 0, 1 };
+// What the delays hear: what comes in, the frozen loop, or both.
+inline constexpr params::SteppedParameter feed { "delay_feed", "Delay Feed", { "Input", "Both", "Loop" }, 3, 1, 1 };
 
 inline constexpr params::BoolParameter freeze { "buf_freeze", "Freeze", false, 1 };
 inline constexpr params::BoolParameter sloths { "chaos", "Sloths On", true, 1 };
 inline constexpr params::BoolParameter kick { "chaos_kick", "Kick", false, 1 };
 inline constexpr params::BoolParameter bypass { "bypass", "Bypass", false, 1 };
+inline constexpr params::BoolParameter inputMute { "input_mute", "Input Mute", false, 1 };
 // Held: CCs move knobs finely, as Shift does a drag.
 inline constexpr params::BoolParameter fine { "fine", "Fine", false, 1 };
 
@@ -49,8 +55,8 @@ inline constexpr params::BoolParameter fine { "fine", "Fine", false, 1 };
 inline constexpr std::array floats {
     &delay1, &delay2, &delay3, &delay1Mod, &delay2Mod, &delay3Mod, &feedback, &cross,
     &position, &size, &pitch, &positionMod, &sizeMod, &pitchMod, &speed, &roam, &grit, &width,
-    &level1, &level2, &level3, &level1Mod, &level2Mod, &level3Mod, &mix
+    &level1, &level2, &level3, &level1Mod, &level2Mod, &level3Mod, &mix, &input
 };
-inline constexpr std::array stepped { &path };
-inline constexpr std::array bools { &freeze, &sloths, &kick, &bypass, &fine };
+inline constexpr std::array stepped { &path, &feed };
+inline constexpr std::array bools { &freeze, &sloths, &kick, &bypass, &inputMute, &fine };
 }

@@ -27,7 +27,7 @@ public:
     };
     struct Moves
     {
-        Three octaves {}, gain { 1.0, 1.0, 1.0 }, place {};   // of the time, of the level, and added to the pan
+        Three octaves {}, lift {}, place {};   // of the time, and added to the level and the pan
     };
     // For the page: where each is heading, where its time has got to, and how loud it is.
     struct Shown
@@ -83,7 +83,7 @@ public:
             const auto place = std::clamp ((static_cast<double> (k) - 1.0) * s.width + m.place[k], -1.0, 1.0);
             const auto angle = (place + 1.0) * std::numbers::pi / 4.0;
             stage.time.to = ms * 0.001 * rate;
-            stage.level.to = s.level[k] * m.gain[k];
+            stage.level.to = std::clamp (s.level[k] + m.lift[k], 0.0, 1.0);
             stage.left.to = std::cos (angle);
             stage.right.to = std::sin (angle);
             stage.dull = 1.0 - std::exp (-2.0 * std::numbers::pi * brightest / (1.0 + ms / 1600.0) / rate);

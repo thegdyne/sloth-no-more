@@ -35,6 +35,13 @@
   .controls.big .pill-ctrl { flex: 1; }
   .controls.big .pill-btn { height: 62px; font-size: 20px; border-radius: 11px; }
   .box .pill-ctrl { min-width: 92px; }
+  .top .left { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  #inputKnob { display: flex; align-items: center; gap: 6px; margin-left: 12px; cursor: ns-resize; font: 11px var(--mono); color: var(--cream); }
+  #inputDb { width: 56px; }
+  #inputMeter { width: 54px; }
+  #pathRow { flex-wrap: nowrap; justify-content: space-between; }
+  .pick { display: flex; align-items: center; gap: 8px; }
+  .pick .section-label { font-size: 11.5px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -42,7 +49,12 @@
 <div class="stage-wrap">
   <div class="stage" id="stage">
     <div class="top">
-      <div class="subbrand">Rumination Lab</div>
+      <div class="left">
+        <div class="subbrand">Rumination Lab</div>
+        <div id="inputKnob" data-param="input_level"><span>INPUT</span><div id="inputDial"></div><span id="inputDb" data-value></span></div>
+        <div id="inputMute"></div>
+        <div id="inputMeter" title="What comes in, after Input, left and right, -60 to 0 dB"></div>
+      </div>
       <div class="nameplate picture"><img src="./assets/nameplate.png" alt="Sloth No More"></div>
       <div class="right"><div id="meter" title="Output, left and right, -60 to 0 dB"></div><div id="fineButton"></div></div>
     </div>
@@ -52,7 +64,10 @@
     <div class="box" id="delaysBox">
       <div class="section-label"><span>Three Delays</span></div>
       <div class="controls" id="delayRow"></div>
-      <div class="controls" id="pathRow"></div>
+      <div class="controls" id="pathRow">
+        <div class="pick" id="pathPick"></div>
+        <div class="pick" id="feedPick" title="What the delays hear: what comes in, the frozen loop, or both"><div class="section-label"><span>Delays Hear</span></div></div>
+      </div>
     </div>
     <div class="box" id="freezeBox">
       <div class="section-label"><span>Freeze</span></div>
@@ -111,11 +126,14 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "out_1_lvl",   name: "Level 1",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 51 },
     { id: "out_2_lvl",   name: "Level 2",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 52 },
     { id: "out_3_lvl",   name: "Level 3",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 53 },
-    { id: "out_1_mod",   name: "Level 1 Mod", min: -1, max: 1,   def: 0.4,  unit: "%", cc: 54 },
-    { id: "out_2_mod",   name: "Level 2 Mod", min: -1, max: 1,   def: 0.4,  unit: "%", cc: 55 },
-    { id: "out_3_mod",   name: "Level 3 Mod", min: -1, max: 1,   def: 0.4,  unit: "%", cc: 56 },
+    { id: "out_1_mod",   name: "Level 1 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 54 },
+    { id: "out_2_mod",   name: "Level 2 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 55 },
+    { id: "out_3_mod",   name: "Level 3 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 56 },
     { id: "mix",         name: "Mix",      min: 0,    max: 1,    def: 0.5,  unit: "%", cc: 59 },
     { id: "bypass",      name: "Bypass",   kind: "toggle", cc: 85 },
+    { id: "delay_feed",  name: "Delay Feed", labels: ["INPUT", "BOTH", "LOOP"], def: 1, cc: 86 },
+    { id: "input_level", name: "Input",    min: -24,  max: 24,   def: 0,    unit: "dB", cc: 47 },
+    { id: "input_mute",  name: "Mute",     kind: "toggle", def: 0, cc: 87 },
     { id: "fine",        name: "Fine",     kind: "toggle", def: 0, cc: 99 }
   ]);
 
@@ -148,7 +166,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const delays = [c.delay_1, c.delay_2, c.delay_3].map((d, i) => moved("delayRow", d, [c.delay_1_mod, c.delay_2_mod, c.delay_3_mod][i], i + 1, colours[i]));
   put("delayRow", Lab.knob(c.feedback, { colour: cream, reset: toZero(c.feedback) }));
   put("delayRow", Lab.knob(c.cross, { colour: cream, reset: toZero(c.cross) }));
-  put("pathRow", Lab.choice(c.path));
+  put("pathPick", Lab.choice(c.path));
+  put("feedPick", Lab.choice(c.delay_feed));
 
   const loop = [moved("freezeRow", c.buf_pos, c.buf_pos_mod, 2, cream), moved("freezeRow", c.buf_size, c.buf_size_mod, 3, cream), moved("freezeRow", c.buf_pitch, c.buf_pitch_mod, 1, cream)];
   const ringAt = (v, min, max, skew = 1) => Math.pow(Math.max(0, Math.min(1, (v - min) / (max - min))), skew);
@@ -193,9 +212,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   put("fineButton", Lab.fineButton(c.fine));
 
+  Lab.plainKnob(document.getElementById("inputDial"), c.input_level, { size: 27, reset: c.input_level.reset, grab: document.getElementById("inputKnob") });
+  put("inputMute", Lab.button(c.input_mute));
+  const sayInput = () => { document.getElementById("inputDb").textContent = (c.input_level.getScaledValue() > 0 ? "+" : "") + c.input_level.getScaledValue().toFixed(1) + " dB"; };
+  c.input_level.valueChangedEvent.addListener(sayInput);
+  sayInput();
+
   // ---- the display ----
 
-  const hitMeter = Lab.meter(document.getElementById("meter"), 2);
+  const hitMeter = Lab.meter(document.getElementById("meter"), 2), hitInput = Lab.meter(document.getElementById("inputMeter"), 2);
   const canvas = document.getElementById("screen"), ctx = canvas.getContext("2d");
   const trails = [[], [], []];
   const ink = a => `rgba(235, 220, 180, ${a})`;
@@ -298,6 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const [id, control] of Object.entries(c)) plugin.link(id, control);
     plugin.onLive((live, changed) => {
       if (changed.includes("out")) hitMeter(live.out);
+      if (changed.includes("input")) hitInput(live.input);
       for (const name of changed) if (name in heard) heard[name] = live[name];
       if (changed.some(name => name in heard)) redraw();
     });

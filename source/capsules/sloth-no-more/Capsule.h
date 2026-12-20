@@ -18,7 +18,7 @@
 #include <type_traits>
 #include <utility>
 
-// Sloth No More: Freeze, then three Delays, pushed about by three Sloths (Modulation.h says which moves what), then
+// Sloth No More: Input, then Freeze, then three Delays that hear the input, the loop or both, pushed about by three Sloths (Modulation.h says which moves what), then
 // Mix and a ceiling. The page is ui/index.html.
 namespace capsule
 {
@@ -31,7 +31,10 @@ struct Settings
     Freeze::Settings freeze;
     Delays::Settings delays;
     Modulation modulation;
-    double mix = 0.5;
+    enum class Feed { input, both, loop };
+    Feed feed = Feed::both;   // what the delays hear
+    double mix = 0.5, inputDb = 0.0;
+    bool inputMuted = false;
     bool bypass = false, kick = false;
 };
 
@@ -72,6 +75,9 @@ public:
         s.modulation.pitch = part (param::pitchMod);
         s.modulation.roam = part (param::roam);
         s.mix = part (param::mix);
+        s.feed = static_cast<Settings::Feed> (std::clamp (static_cast<int> (std::lround (get (param::feed))), 0, 2));
+        s.inputDb = number (param::input);
+        s.inputMuted = isOn (param::inputMute);
         s.bypass = isOn (param::bypass);
         s.kick = isOn (param::kick);
         return s;
@@ -85,7 +91,7 @@ public:
         delays.prepare (rate, settings.delays, settings.modulation.delays (sloths.signals()));
         quick = glideOver (0.015, rate);
         aim (settings);
-        for (auto* glide : { &dry, &wet, &bypass })
+        for (auto* glide : { &input, &fromInput, &fromLoop, &dry, &wet, &bypass })
             glide->jump();
         kickHeld = settings.kick;
         kickNext = false;
@@ -99,7 +105,7 @@ public:
             kickNext = true;
         kickHeld = settings.kick;
         aim (settings);
-        auto peakLeft = 0.0f, peakRight = 0.0f;
+        auto peakLeft = 0.0f, peakRight = 0.0f, inPeakLeft = 0.0f, inPeakRight = 0.0f;
         for (int i = 0; i < samples; ++i)
         {
             if (--untilTick <= 0)
@@ -107,28 +113,40 @@ public:
                 untilTick = tickSamples;
                 control (settings);
             }
-            const auto inLeft = safe (left[i]), inRight = safe (right[i]);
-            const auto echoes = delays.tick (freeze.tick (0.5 * (inLeft + inRight)));
+            // Bypass is the sound as it came, so Input doesn't touch it.
+            const auto asItCame = std::array { safe (left[i]), safe (right[i]) };
+            const auto gain = input.tick (quick);
+            const auto inLeft = asItCame[0] * gain, inRight = asItCame[1] * gain;
+            const auto live = 0.5 * (inLeft + inRight), loop = freeze.tick (live);
+            const auto echoes = delays.tick (live * fromInput.tick (quick) + loop * fromLoop.tick (quick));
             const auto dryNow = dry.tick (quick), wetNow = wet.tick (quick), through = bypass.tick (quick);
-            const auto out = [&] (double in, double echo) {
-                return static_cast<float> (ceiling (in * dryNow + echo * wetNow) * (1.0 - through) + in * through);
+            const auto out = [&] (double in, double echo, double came) {
+                return static_cast<float> (ceiling (in * dryNow + echo * wetNow) * (1.0 - through) + came * through);
             };
-            left[i] = out (inLeft, echoes.left);
-            right[i] = out (inRight, echoes.right);
+            left[i] = out (inLeft, echoes.left, asItCame[0]);
+            right[i] = out (inRight, echoes.right, asItCame[1]);
+            inPeakLeft = std::max (inPeakLeft, static_cast<float> (std::abs (inLeft)));
+            inPeakRight = std::max (inPeakRight, static_cast<float> (std::abs (inRight)));
             peakLeft = std::max (peakLeft, std::abs (left[i]));
             peakRight = std::max (peakRight, std::abs (right[i]));
         }
         raise (shownPeaks[0], peakLeft);
         raise (shownPeaks[1], peakRight);
+        raise (shownInput[0], inPeakLeft);
+        raise (shownInput[1], inPeakRight);
     }
 
     // For the page, from the message thread.
     template <typename Out>
     void live (Out&& out)
     {
-        // The output's peaks since the last call.
-        const std::array peaks { shownPeaks[0].exchange (0.0f, std::memory_order_relaxed), shownPeaks[1].exchange (0.0f, std::memory_order_relaxed) };
-        out ("out", peaks);
+        // The peaks since the last call: the output's, and what comes in after Input.
+        const auto takePeaks = [&out] (const char* name, Values<2>& peaks) {
+            const std::array now { peaks[0].exchange (0.0f, std::memory_order_relaxed), peaks[1].exchange (0.0f, std::memory_order_relaxed) };
+            out (name, now);
+        };
+        takePeaks ("out", shownPeaks);
+        takePeaks ("input", shownInput);
         const auto send = [&out] (const char* name, const auto& values) {
             std::array<float, std::tuple_size_v<std::remove_cvref_t<decltype (values)>>> now {};
             for (std::size_t i = 0; i < now.size(); ++i)
@@ -182,6 +200,9 @@ private:
         dry.to = s.mix >= 1.0 ? 0.0 : std::cos (angle);
         wet.to = std::sin (angle) * 1.7;
         bypass.to = s.bypass ? 1.0 : 0.0;
+        input.to = s.inputMuted ? 0.0 : std::pow (10.0, s.inputDb / 20.0);
+        fromInput.to = s.feed == Settings::Feed::loop ? 0.0 : 1.0;
+        fromLoop.to = s.feed == Settings::Feed::input ? 0.0 : 1.0;
     }
 
     void control (const Settings& s) noexcept
@@ -227,11 +248,11 @@ private:
     Sloths sloths;
     Freeze freeze;
     Delays delays;
-    Glide dry, wet, bypass;
+    Glide input, fromInput, fromLoop, dry, wet, bypass;
     bool kickHeld = false, kickNext = false;
     int untilTick = 0;
 
-    Values<2> shownPeaks {};
+    Values<2> shownPeaks {}, shownInput {};
     Values<3> shownAim {}, shownMs {}, shownLevel {}, shownPlace {}, shownLoud {}, shownX {}, shownY {}, shownLoop {};
     Values<4> shownView {};
 };

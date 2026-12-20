@@ -27,7 +27,7 @@ struct Modulation
     // The attenuverters are -1 to 1, Roam is 0 to 1.
     bool on = true;
     double speed = 1.5;
-    std::array<double, 3> time { 0.35, 0.35, 0.35 }, level { 0.4, 0.4, 0.4 };
+    std::array<double, 3> time { 0.35, 0.35, 0.35 }, level { 0.25, 0.25, 0.25 };
     double position = 0.0, size = 0.0, pitch = 0.0, roam = 0.4;
 
     Delays::Moves delays (const Sloths::Signals& s) const noexcept
@@ -39,9 +39,8 @@ struct Modulation
         {
             // Gentle round the middle, so small moves are easy to set.
             moves.octaves[k] = s.x[route::time[k]] * time[k] * std::abs (time[k]) * 1.2;
-            // From the fader down, to nothing at 100%. Minus turns the movement upside down.
-            const auto way = level[k] < 0.0 ? -1.0 : 1.0;
-            moves.gain[k] = 1.0 - std::abs (level[k]) * (0.5 - 0.5 * way * s.y[route::level[k]]);
+            // Either side of the fader, as far as silence and full. Minus turns the movement upside down.
+            moves.lift[k] = s.y[route::level[k]] * level[k];
             moves.place[k] = s.z[route::place[k]] * roam;
         }
         return moves;

@@ -8,8 +8,7 @@
 #include <cstddef>
 #include <vector>
 
-// Always recording the last four seconds. Frozen, it loops a part of them in place of what comes in, and carries on
-// recording, so the next freeze has what was played since.
+// Always recording the last four seconds. Frozen, it loops a part of them, and carries on recording, so the next freeze has what was played since.
 namespace capsule
 {
 class Freeze
@@ -93,7 +92,7 @@ public:
         turned = on && (std::abs (s.position - taken.position) > 0.0005 || std::abs (s.length - taken.length) > 0.0005);
     }
 
-    // What goes to the delays, for one sample of what came in.
+    // Records one sample of what came in, and gives the loop's: nothing when it isn't frozen.
     double tick (double live) noexcept
     {
         record (live);
@@ -117,8 +116,7 @@ public:
             if (fade < 1.0 && old >= 0.0)
                 looped += pick (old) * std::cos (angle);
         }
-        const auto amount = frozen.tick (fadeIn);
-        return live + (looped - live) * amount;
+        return looped * frozen.tick (fadeIn);
     }
 
     const Now& where() const noexcept { return now; }
