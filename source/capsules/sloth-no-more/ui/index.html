@@ -105,9 +105,9 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "feedback",    name: "Feedback", min: 0,    max: 1,    def: 0.5, unit: "%",  cc: 24 },
     { id: "cross",       name: "Cross",    min: 0,    max: 1,    def: 0.3, unit: "%",  cc: 25 },
     // How far its sloth moves each delay's time, and which way
-    { id: "delay_1_mod", name: "Delay 1 Mod", min: -1, max: 1,   def: 0.35, unit: "%", cc: 71 },
-    { id: "delay_2_mod", name: "Delay 2 Mod", min: -1, max: 1,   def: 0.35, unit: "%", cc: 72 },
-    { id: "delay_3_mod", name: "Delay 3 Mod", min: -1, max: 1,   def: 0.35, unit: "%", cc: 73 },
+    { id: "delay_1_mod", name: "Delay 1 Mod", min: -1, max: 1,   def: 0, unit: "%", cc: 71 },
+    { id: "delay_2_mod", name: "Delay 2 Mod", min: -1, max: 1,   def: 0, unit: "%", cc: 72 },
+    { id: "delay_3_mod", name: "Delay 3 Mod", min: -1, max: 1,   def: 0, unit: "%", cc: 73 },
     { id: "path",        name: "Path",     labels: ["SIDE BY SIDE", "ONE INTO THE NEXT"], def: 0, cc: 82 },
 
     // Freeze
@@ -122,7 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Sloths
     { id: "chaos_rate",  name: "Speed",    min: 0.1,  max: 16,   def: 1.5, unit: "x",  cc: 41, skew: 0.35 },
-    { id: "chaos_roam",  name: "Roam",     min: 0,    max: 1,    def: 0.4, unit: "%",  cc: 44 },
+    { id: "chaos_roam",  name: "Roam",     min: 0,    max: 1,    def: 0, unit: "%",  cc: 44 },
     { id: "chaos",       name: "Sloths On", kind: "toggle", def: 1, cc: 83 },
     { id: "chaos_kick",  name: "Kick",     kind: "trigger", cc: 84 },
 
@@ -132,9 +132,9 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "out_1_lvl",   name: "Level 1",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 51 },
     { id: "out_2_lvl",   name: "Level 2",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 52 },
     { id: "out_3_lvl",   name: "Level 3",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 53 },
-    { id: "out_1_mod",   name: "Level 1 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 54 },
-    { id: "out_2_mod",   name: "Level 2 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 55 },
-    { id: "out_3_mod",   name: "Level 3 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 56 },
+    { id: "out_1_mod",   name: "Level 1 Mod", min: -1, max: 1,   def: 0, unit: "%", cc: 54 },
+    { id: "out_2_mod",   name: "Level 2 Mod", min: -1, max: 1,   def: 0, unit: "%", cc: 55 },
+    { id: "out_3_mod",   name: "Level 3 Mod", min: -1, max: 1,   def: 0, unit: "%", cc: 56 },
     { id: "loop_level",  name: "Loop / Out", min: 0,    max: 1,    def: 0,    unit: "%",  cc: 57 },
     { id: "mix",         name: "In / Out", min: 0,    max: 1,    def: 0.5,  unit: "%", cc: 59 },
     { id: "bypass",      name: "Bypass",   kind: "toggle", cc: 85 },

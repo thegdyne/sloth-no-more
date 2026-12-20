@@ -10,9 +10,9 @@ namespace capsule::param
 inline constexpr params::FloatParameter delay1 { "delay_1", "Delay 1", 20.0f, 2000.0f, 240.0f, 0.45f, "ms", 1 };
 inline constexpr params::FloatParameter delay2 { "delay_2", "Delay 2", 20.0f, 2000.0f, 360.0f, 0.45f, "ms", 1 };
 inline constexpr params::FloatParameter delay3 { "delay_3", "Delay 3", 20.0f, 2000.0f, 540.0f, 0.45f, "ms", 1 };
-inline constexpr params::FloatParameter delay1Mod { "delay_1_mod", "Delay 1 Mod", -100.0f, 100.0f, 35.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter delay2Mod { "delay_2_mod", "Delay 2 Mod", -100.0f, 100.0f, 35.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter delay3Mod { "delay_3_mod", "Delay 3 Mod", -100.0f, 100.0f, 35.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter delay1Mod { "delay_1_mod", "Delay 1 Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter delay2Mod { "delay_2_mod", "Delay 2 Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter delay3Mod { "delay_3_mod", "Delay 3 Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter feedback { "feedback", "Feedback", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter cross { "cross", "Cross", 0.0f, 100.0f, 30.0f, 1.0f, "%", 1 };
 
@@ -24,16 +24,16 @@ inline constexpr params::FloatParameter sizeMod { "buf_size_mod", "Freeze Size M
 inline constexpr params::FloatParameter pitchMod { "buf_pitch_mod", "Freeze Pitch Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
 
 inline constexpr params::FloatParameter speed { "chaos_rate", "Sloth Speed", 0.1f, 16.0f, 1.5f, 0.35f, "x", 1 };
-inline constexpr params::FloatParameter roam { "chaos_roam", "Roam", 0.0f, 100.0f, 40.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter roam { "chaos_roam", "Roam", 0.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
 
 inline constexpr params::FloatParameter grit { "grit", "Grit", 0.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter width { "width", "Width", 0.0f, 100.0f, 70.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter level1 { "out_1_lvl", "Level 1", 0.0f, 100.0f, 80.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter level2 { "out_2_lvl", "Level 2", 0.0f, 100.0f, 80.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter level3 { "out_3_lvl", "Level 3", 0.0f, 100.0f, 80.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter level1Mod { "out_1_mod", "Level 1 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter level2Mod { "out_2_mod", "Level 2 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
-inline constexpr params::FloatParameter level3Mod { "out_3_mod", "Level 3 Mod", -100.0f, 100.0f, 25.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter level1Mod { "out_1_mod", "Level 1 Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter level2Mod { "out_2_mod", "Level 2 Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter level3Mod { "out_3_mod", "Level 3 Mod", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
 // The frozen loop, straight to the output.
 inline constexpr params::FloatParameter loopLevel { "loop_level", "Loop / Out", 0.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter mix { "mix", "In / Out", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };

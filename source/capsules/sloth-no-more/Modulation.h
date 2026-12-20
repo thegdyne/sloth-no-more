@@ -27,8 +27,8 @@ struct Modulation
     // The attenuverters are -1 to 1, Roam is 0 to 1.
     bool on = true;
     double speed = 1.5;
-    std::array<double, 3> time { 0.35, 0.35, 0.35 }, level { 0.25, 0.25, 0.25 };
-    double position = 0.0, size = 0.0, pitch = 0.0, roam = 0.4;
+    std::array<double, 3> time {}, level {};
+    double position = 0.0, size = 0.0, pitch = 0.0, roam = 0.0;
 
     Delays::Moves delays (const Sloths::Signals& s) const noexcept
     {

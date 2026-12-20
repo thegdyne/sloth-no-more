@@ -12,6 +12,7 @@ First build, from the Sloth No More sketch (v7).
 - **Loop / Out:** the frozen loop straight to the output. **In / Out** is the old Mix.
 - **Freeze** starts, and resets, on the whole four seconds. Position is where the loop starts: with Size at full, moving it
   squeezes the loop. The loop moves smoothly, with the sloths or by hand, and the screen shows it as a box over the sound.
+- **Opens still:** every knob where its Reset puts it and every modulation amount, Roam included, at 0.
 - **At the ends:** a control the sloths push past its end turns back, as in ForeHead Looper, so nothing sticks there.
 - **Reset** and **Reset Mod** for the delays, Freeze and Output.
 - **MIDI:** the sketch's CCs, FINE on CC 99, and MIDI learn.
