@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <utility>
 #include <cmath>
 #include <cstddef>
 #include <vector>
@@ -20,7 +21,7 @@ public:
     struct Settings
     {
         bool on = false;
-        double position = 0.0;    // 0 the oldest, 1 what was just played
+        double position = 0.0;    // where the loop starts: 0 the oldest, 1 the newest
         double length = 4.0;      // seconds
         double semitones = 0.0;
     };
@@ -46,7 +47,10 @@ public:
         on = false;
         frozen = {};
         fadeIn = glideOver (0.015, rate);
-        begin = play = old = 0.0;
+        slide = glideOver (0.03, rate);
+        toBegin = 0.0;
+        toLength = 1.0;
+        begin = head = old = 0.0;
         length = join = fade = 1.0;
         columnLength = std::max (std::size_t { 1 }, keep / columns);
         columnIn = columnLength;
@@ -71,7 +75,6 @@ public:
                 shownLoop[i].store (shownTape[(first + i) % columns].load (std::memory_order_relaxed), std::memory_order_relaxed);
         }
         on = s.on;
-        knobs = s;
         frozen.to = on ? 1.0 : 0.0;
 
         now.position = std::clamp (s.position + m.position, 0.0, 1.0);
@@ -79,17 +82,20 @@ public:
         now.semitones = std::clamp (std::round (s.semitones + m.semitones), -24.0, 24.0);
         step = std::exp2 (now.semitones / 12.0);
 
-        // It only ever reaches back over what has been recorded.
-        const auto reach = static_cast<double> (on ? have : keep), whole = static_cast<double> (keep);
-        nextLength = std::max (std::round (shortest * rate), std::min (reach, std::round (now.length * rate)));
-        nextBegin = whole - nextLength - std::round ((1.0 - now.position) * std::max (0.0, reach - nextLength));
+        // Position is where the loop starts, across what has been recorded, oldest on the left. Size is how long it is,
+        // but it never runs past the newest sound: with Size at full, moving Position right squeezes the loop.
+        const auto whole = static_cast<double> (keep), first = whole - static_cast<double> (on ? have : keep);
+        const auto least = std::round (shortest * rate);
+        toBegin = std::min (std::round (first + now.position * (whole - first)), whole - least);
+        toLength = std::clamp (std::round (now.length * rate), least, whole - toBegin);
         if (starting)
         {
-            restart();
+            begin = head = toBegin;
+            length = toLength;
+            join = joinNow (length);
+            fade = 0.0;
             old = -1.0;   // nothing to fade from
         }
-        // The sloths' moves are taken when the loop comes round. A hand on Position or Size is heard at once.
-        turned = on && (std::abs (s.position - taken.position) > 0.0005 || std::abs (s.length - taken.length) > 0.0005);
     }
 
     // Records one sample of what came in, and gives the loop's: nothing when it isn't frozen.
@@ -99,20 +105,24 @@ public:
         auto looped = 0.0;
         if (on || frozen.now > 0.0001)
         {
-            play += step;
+            // The loop moves on its own and the play head carries on through the sound under it, so moving it never
+            // bends the pitch. The head goes back to the start, with a crossfade, when it reaches the end or falls behind.
+            begin += (toBegin - begin) * slide;
+            length += (toLength - length) * slide;
+            head += step;
             if (old >= 0.0)
                 old += step;
             if (fade < 1.0)
                 fade = std::min (1.0, fade + step / join);
-            if (fade >= 1.0 && (turned || play >= length - joinNow (length) - step))
+            if (fade >= 1.0 && (head >= begin + length - join - step || head < begin))
             {
-                const auto from = begin + play;
-                restart();
-                old = from;
-                turned = false;
+                old = head;
+                head = begin;
+                fade = 0.0;
+                join = joinNow (length);
             }
             const auto angle = fade * quarterTurn;
-            looped = pick (begin + play) * std::sin (angle);
+            looped = pick (head) * std::sin (angle);
             if (fade < 1.0 && old >= 0.0)
                 looped += pick (old) * std::cos (angle);
         }
@@ -122,9 +132,9 @@ public:
     const Now& where() const noexcept { return now; }
     bool isOn() const noexcept { return on; }
     // As parts of the four seconds.
-    double shownBegin() const noexcept { return (on ? begin : nextBegin) / static_cast<double> (keep); }
-    double shownLength() const noexcept { return (on ? length : nextLength) / static_cast<double> (keep); }
-    double shownHead() const noexcept { return (begin + play) / static_cast<double> (keep); }
+    double shownBegin() const noexcept { return (on ? begin : toBegin) / static_cast<double> (keep); }
+    double shownLength() const noexcept { return (on ? length : toLength) / static_cast<double> (keep); }
+    double shownHead() const noexcept { return head / static_cast<double> (keep); }
 
     // The peaks of the four seconds, oldest first, from the message thread.
     void wave (std::array<float, columns>& out, bool ofLoop) const noexcept
@@ -138,15 +148,6 @@ public:
 private:
     static constexpr double quarterTurn = 1.5707963267948966;
     static constexpr std::size_t copySpeed = 32;   // samples a sample: all four seconds in an eighth of one
-
-    void restart() noexcept
-    {
-        begin = nextBegin;
-        length = nextLength;
-        join = joinNow (length);
-        play = fade = 0.0;
-        taken = knobs;
-    }
 
     // Joins overlap by 20 ms of listening, or a quarter of a short loop.
     double joinNow (double ofLength) const noexcept { return std::min (0.02 * rate * step, ofLength * 0.25); }
@@ -172,7 +173,8 @@ private:
     // The frozen sound at a place, between samples. Nothing outside it.
     double pick (double place) const noexcept
     {
-        if (place < 0.0 || place >= static_cast<double> (keep - 1))
+        place = std::min (place, static_cast<double> (keep) - 2.0);
+        if (place < 0.0)
             return 0.0;
         const auto i = static_cast<std::size_t> (place);
         const auto a = held (i), b = held (i + 1);
@@ -187,12 +189,11 @@ private:
     std::vector<float> ring { 0.0f }, loop { 0.0f };
     std::size_t keep = 1, at = 0, filled = 0, oldest = 0, have = 0, copied = 1;
 
-    Settings knobs, taken;   // as they are, and as they were when the loop last started
     Now now;
-    bool on = false, turned = false;
+    bool on = false;
     Glide frozen;
-    double fadeIn = 0.001, step = 1.0, nextBegin = 0.0, nextLength = 1.0;
-    double begin = 0.0, length = 1.0, join = 1.0, play = 0.0, old = -1.0, fade = 1.0;
+    double fadeIn = 0.001, slide = 0.001, step = 1.0, toBegin = 0.0, toLength = 1.0;
+    double begin = 0.0, length = 1.0, join = 1.0, head = 0.0, old = -1.0, fade = 1.0;
 
     std::size_t columnLength = 960, columnIn = 960;
     double loudest = 0.0;

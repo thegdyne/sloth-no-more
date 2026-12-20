@@ -191,6 +191,42 @@ TEST_CASE ("Freeze loops what was just played, and the dry sound carries on", "[
     CHECK (loudness (rig.play (0.5, silence)) < 0.001);
 }
 
+TEST_CASE ("With Size at full, Position squeezes the loop, and the loop keeps playing as it moves", "[capsule]")
+{
+    auto s = plain();
+    Rig rig { s };
+    rig.play (5.0, [] (double t) { return tone (t); });
+    rig.settings.freeze.on = true;
+    rig.play (1.0, silence);
+    const auto view = [&rig] {
+        std::array<float, 4> shown {};
+        rig.capsule->live ([&] (const char* name, auto values) {
+            if (std::string (name) == "view")
+                std::copy (values.begin(), values.end(), shown.begin());
+        });
+        return shown;
+    };
+    CHECK (std::abs (view()[1]) < 0.01f);
+    CHECK (std::abs (view()[2] - 1.0f) < 0.01f);
+
+    // Turned slowly, by hand: the loop shrinks from the left and never stops.
+    for (int i = 1; i <= 50; ++i)
+    {
+        rig.settings.freeze.position = 0.5 * i / 50.0;
+        CHECK (loudness (rig.play (0.04, silence)) > 0.05);
+    }
+    rig.play (0.5, silence);
+    CHECK (std::abs (view()[1] - 0.5f) < 0.02f);
+    CHECK (std::abs (view()[2] - 0.5f) < 0.02f);
+
+    // A smaller loop slides.
+    rig.settings.freeze.length = 1.0;
+    rig.settings.freeze.position = 0.2;
+    rig.play (1.0, silence);
+    CHECK (std::abs (view()[1] - 0.2f) < 0.02f);
+    CHECK (std::abs (view()[2] - 0.25f) < 0.02f);
+}
+
 TEST_CASE ("Freeze with little or nothing recorded is safe", "[capsule]")
 {
     auto s = plain();

@@ -10,6 +10,7 @@ First build, from the Sloth No More sketch (v7).
 - **Freeze:** loops what was just played, with Position, Size and Pitch. The dry sound carries on.
 - **Three sloths,** slow chaotic movers. An attenuverter each for the delay times, the loop and the levels, and Roam for the places.
 - **Loop / Out:** the frozen loop straight to the output. **In / Out** is the old Mix.
-- **Freeze** starts, and resets, on the whole four seconds.
+- **Freeze** starts, and resets, on the whole four seconds. Position is where the loop starts: with Size at full, moving it
+  squeezes the loop. The loop moves smoothly, with the sloths or by hand, and the screen shows it as a box over the sound.
 - **Reset** and **Reset Mod** for the delays, Freeze and Output.
 - **MIDI:** the sketch's CCs, FINE on CC 99, and MIDI learn.

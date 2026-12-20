@@ -29,8 +29,10 @@ say the same, so change both. Controls and the sloths are worked out every 32 sa
 doesn't matter. Each copy of the plugin has its own random seed.
 
 `Freeze.h` records all the time, also while frozen. Freezing copies the last four seconds out over an eighth of a second, 32 samples at a
-time, and reads them from the recording until that is done, so there is no big copy in one buffer. The sloths' moves of Position and
-Size are taken when the loop comes round, Pitch at once. The joins are 20 ms crossfades.
+time, and reads them from the recording until that is done, so there is no big copy in one buffer. Position is where the loop starts and Size how long
+it is, never past the newest sound. Moving them moves the loop smoothly; the play head
+carries on through the sound under it and goes back to the start, with a crossfade, at the end or when it falls behind. Pitch
+follows at once. The joins are 20 ms crossfades.
 
 `Delays.h`: the library's `Drive` (Grit), then three delay lines, each with a tanh, a sample and hold, a low-pass and a DC blocker. Feedback
 is the gain round the loops. Cross moves it from each delay to the next. Up to 80% the gain round any loop is never
