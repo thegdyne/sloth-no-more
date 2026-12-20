@@ -12,7 +12,8 @@ in every capsule, all in namespace `capsule`: its parameter lists (`Parameters.h
 (`midi-map.json`), its page or its controls, with its images and fonts (`ui/`), and its own tests (`tests/`). Everything else
 in `source/` is the framework. `CAPSULE_DIR` in CMakeLists.txt picks the capsule: it is on the
 include path, so the framework includes `<Capsule.h>` and `<Parameters.h>` by name, and CMake
-builds only that capsule's sources, `ui/` folder, map and tests. There is one capsule, `example`.
+builds only that capsule's sources, `ui/` folder, map and tests. The capsules are `example` and
+`sloth-no-more` (built here).
 
 ## Signal path
 
@@ -20,14 +21,24 @@ Stereo out; the input is mono or stereo. In `PluginProcessor::processBlock`:
 
 1. MIDI CCs are applied to parameters (`receiveMidi`, see SPEC.md "MIDI control").
 2. A mono input is copied to the right channel.
-3. The capsule's `process`, in place. The example capsule applies Output Gain
-   (`OutputGain.h` in the capsule): -60 to 0 dB, ramped over 20 ms to each new value, linear in
-   amplitude. At its default (0 dB) the plugin passes audio through unchanged.
+3. The capsule's `process`, in place. Sloth No More (`Capsule.h`): the input summed to mono goes through `Freeze`, then
+   `Delays`, then Mix with the stereo input, a ceiling that leaves anything under 0.7 alone, and Bypass.
+
+`Sloths.h` is three chaotic movers. `Modulation.h` has the table of which one moves which control, and how far; the page's S1 to S3 tags
+say the same, so change both. Controls and the sloths are worked out every 32 samples, counted from the start, so the host's buffer size
+doesn't matter. Each copy of the plugin has its own random seed.
+
+`Freeze.h` records all the time, also while frozen. Freezing copies the last four seconds out over an eighth of a second, 32 samples at a
+time, and reads them from the recording until that is done, so there is no big copy in one buffer. The sloths' moves of Position and
+Size are taken when the loop comes round, Pitch at once. The joins are 20 ms crossfades.
+
+`Delays.h`: the library's `Drive` (Grit), then three delay lines, each with a tanh, a sample and hold, a low-pass and a DC blocker. Feedback
+is the gain round the loops. Cross moves it from each delay to the next. The gain round any loop is never above Feedback. `Drive` makes the
+first echo 1 ms late, which isn't told to the host because the dry sound isn't late.
 
 No latency, unless the capsule has `latencySamples`: the host is told it, and bypass is as late, so
 switching it doesn't jump (`engine/DryDelay.h`, which a capsule can use for its own dry signal too). The tail is none unless the capsule has `tailSeconds`. Bypassed (`processBlockBypassed`), MIDI is still applied and a mono input
-is still copied to both sides; the capsule's `process` is not called. (The example's gain, on
-re-enable, ramps from the last gain it rendered.)
+is still copied to both sides; the capsule's `process` is not called.
 
 ## Parameters
 

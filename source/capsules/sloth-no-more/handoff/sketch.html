@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  RUMINATION LAB SKETCH. A pedal tried out in a browser. Change this file; nothing else is needed.
+
+  IF YOU ARE AN AI AND SOMEONE GAVE YOU THIS FILE:
+  Your job is to turn their idea for an audio effect into a working version of this file, which they open in
+  Chrome and play. Later it is turned into a real plugin (C++), so what is here has to be complete and exact.
+  1. If they haven't said what the pedal does, ask. Ask at most three short questions, then build it.
+  2. The pedal below (drive, delay, reverb) is only an example. Replace its panel, controls, wiring and sound.
+     Put the pedal's name in the title and the nameplate.
+  3. Always reply with the whole file, ready to save as .html and open. Never a fragment, and never "the rest is
+     unchanged". Keep this comment and the six library links in the head exactly as they are.
+  4. Then say in a few lines what you changed and what to listen for.
+  5. Change only what they ask for. Keep every other control, id, range and cc as it was.
+  6. If a red error shows in the bar at the top of the page, ask them to paste it, and fix that.
+  7. When they say it is finished, fill in NOTES at the end of the file.
+
+  Rules for whoever edits it, people or AI:
+  - Keep it one file with these sections, in order: PANEL, CONTROLS, WIRING, SOUND, NOTES.
+  - Every control is one line in CONTROLS. Its id never changes once used. Give each a range, a default and a cc.
+    ids are lower_case_with_underscores. The defaults should sound good as soon as the page is opened.
+  - Take each cc from CONTROLLER below, and use each one once.
+  - A choice has 2 to 11 labels. Names are short: they have to fit under a knob.
+  - The panel can be any size: set its width on the panel element. Group controls by what they do, in plates and
+    wells, with the ones used while playing the biggest. Everything shows at once: no tabs, menus or pages.
+  - The controls come from Lab. Don't draw your own knobs, faders or buttons, or restyle these.
+  - All the sound is in SOUND. It can't see the page: it reads controls from c, and shows things with lab.show().
+  - Use the ready-made blocks for reverb, delay, pitch and looping. Write new code only for what is new.
+  - Don't edit, copy in or replace the library files loaded from the web below. Load nothing else from the web.
+  - The page's bar already has a test sound, an audio file, the microphone and MIDI. Don't add your own.
+  - The sketch has no host, so no host tempo. If the pedal should follow it, add a Tempo control and say so in NOTES.
+
+  CONTROLLER. The sketch is played from a MIDI controller that is already set up, and never changes, so a
+  control's cc decides which knob, fader or button under the hands moves it. The last digit is the position, 1 to 8
+  from the left.
+                        first group     second group
+    encoders (knobs)    21 to 28        41 to 48
+    faders              51 to 58        71 to 78        and the one big fader: 59
+    buttons             81 to 87        101 to 107
+    encoder pushes      111 to 118      91 to 98
+  - Use the first group for what is played, then the second. Go in the panel's order, left to right then down, with
+    no gaps: five knobs are 21, 22, 23, 24, 25.
+  - Lab.knob takes an encoder, Lab.fader a fader, Lab.button and Lab.choice a button. The big fader suits the main mix.
+  - A button that belongs to a knob can be that encoder's push: the same last digit (knob 23, push 113).
+  - Use no other numbers. 99 is the plugin's FINE button. If these run out, leave cc out of the least important ones.
+  - Once a control has its cc it keeps it. A new control takes the next free one.
+
+  PANEL pieces (CSS classes):
+    panel (set its width), panel-row (side by side), plate (dark metal with screws), well (cut into the wood),
+    display (black glass, brass frame; put a canvas in it), controls (a spaced row), controls faders (for faders), controls big (large buttons),
+    section-label, hairline, nameplate, subbrand.
+
+  CONTROLS fields: id, name, min, max, def, unit ("%", "ms", "Hz", "st", "dB", ""), cc,
+    skew (0.3 gives the low end more travel), labels: [...] for a choice, kind: "toggle" or "trigger" for a button.
+
+  WIRING parts (each gives { el }):
+    Lab.knob(c.x, { colour })   Lab.fader(c.x)   Lab.amount(c.x, { tag: "Q1", tagClass: "q1" })  a small knob, -1 to 1
+    Lab.button(c.x)  toggle, trigger, or step through labels    Lab.choice(c.x)  a button for each label
+    Lab.crossfader(element, c.x)    Lab.capacitor({ name, colour }) with show(charge, burst)
+    Lab.lorenz(canvas) returns draw(x, z, stir)    Lab.reading(name, colour) with show(-1 to 1)
+    Lab.meter(element, 2) returns hit([left, right])
+    A knob or fader also has ghost(0 to 1), which shows where modulation has moved it.
+
+  SOUND blocks, made once in setup(lab, rate). Each run() takes and gives { left, right }, n samples long:
+    lab.reverb()  set({ size 0.5-2, decay 0.5-2, preDelayMs, brightness 0-1, shimmer 0-1, freeze,
+                  type 0 Pedal 1 Room 2 Chamber 3 Hall 4 Plate 5 Spring 6 Shimmer })
+    lab.echo()    set({ seconds 0.002-3, feedback 0-0.95, pingPong 0-1, tone 0-1, flutter 0-1, hold })
+    lab.slip()    set({ seconds 0.003-0.5, feedback 0-0.95, semitones, tone 0-1, harmony 0-1, hold,
+                  direction 0 forward 1 both 2 reverse, interval 0 Oct Dn 1 Min 3rd 2 Maj 3rd 3 4th 4 5th 5 Oct Up 6 Detune })
+                  Use them as: const wet = s.echo.set({ seconds: 0.3 }).run(input);
+    lab.lorenz()  const l = s.lorenz.run(speed 0.001-4, stir = 0); then l.q[0] to l.q[3] are -1 to 1, and l.x, l.z draw it
+    lab.looper()  const loop = s.looper.run(input, { record, clear, heads: [four of { position, size -1 to 1 (minus is
+                  backwards), semitones, level 0-1, loop, trigger, pan -1 to 1 }] }, capacitors);
+                  record on starts, off sets the loop, on again overdubs. Gives left, right, state (0 empty, 1 recording,
+                  2 playing, 3 overdubbing), seconds, at[4] (0 to 1), on[4], wave (280 peaks)
+    lab.capacitors()  const caps = s.caps.run(s.lorenz, { fire: [four], reset, mix }); pass s.caps to looper.run.
+                  Gives charge[4], burst[4], stir (for lorenz.run), thrown[4] of { position, size, semitones, pan } to add to the heads
+
+  In process(), n is always 128. Keep anything that lasts between calls in the object setup() returns.
+  Don't make arrays or objects per sample. Each block's output is reused, so copy it if you need it later.
+-->
+<head>
+<meta charset="UTF-8">
+<title>Sloth No More</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@848b6790f9949abe9f41f98a7b7dbbf854033b8c/source/library/rumination-lab/page/lab.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@848b6790f9949abe9f41f98a7b7dbbf854033b8c/source/library/rumination-lab/sketch/sketch.css">
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@848b6790f9949abe9f41f98a7b7dbbf854033b8c/source/library/rumination-lab/page/parts/strips.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@848b6790f9949abe9f41f98a7b7dbbf854033b8c/source/library/rumination-lab/page/lab.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@848b6790f9949abe9f41f98a7b7dbbf854033b8c/source/library/rumination-lab/sketch/sound.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@848b6790f9949abe9f41f98a7b7dbbf854033b8c/source/library/rumination-lab/sketch/lab-sketch.js"></script>
+</head>
+<body>
+
+<!-- ===== PANEL ===== -->
+<div class="panel" id="panel" style="width: 1180px;">
+  <div class="panel-header">
+    <div class="subbrand">Rumination Lab</div>
+    <div class="nameplate">Sloth No More</div>
+    <div><div id="meter" style="width:120px;"></div></div>
+  </div>
+
+  <div class="display" style="height: 190px;"><canvas id="screen" width="2132" height="352"></canvas></div>
+
+  <div class="panel-row">
+    <div class="plate" style="flex: 1.45;">
+      <div class="section-label"><span>Three Delays</span></div>
+      <div class="controls" id="delayRow"></div>
+      <div class="controls" id="pathRow"></div>
+    </div>
+    <div class="well" style="flex: 1;">
+      <div class="section-label"><span>Freeze</span></div>
+      <div class="controls" id="freezeRow"></div>
+      <div class="controls big" id="freezeButton"></div>
+    </div>
+  </div>
+
+  <div class="panel-row">
+    <div class="well" style="flex: 0.5;">
+      <div class="section-label"><span>Sloths</span></div>
+      <div class="controls" id="slothRow"></div>
+      <div class="controls big" id="slothButtons"></div>
+    </div>
+    <div class="plate" style="flex: 1.25;">
+      <div class="section-label"><span>Output</span></div>
+      <div class="controls faders" id="outRow" style="height: 200px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONTROLS ===== -->
+<script>
+const c = Lab.controls([
+  // Three Delays
+  { id: "delay_1",     name: "Delay 1",  min: 20,   max: 1200, def: 240, unit: "ms", cc: 21, skew: 0.45 },
+  { id: "delay_2",     name: "Delay 2",  min: 20,   max: 1200, def: 360, unit: "ms", cc: 22, skew: 0.45 },
+  { id: "delay_3",     name: "Delay 3",  min: 20,   max: 1200, def: 540, unit: "ms", cc: 23, skew: 0.45 },
+  { id: "feedback",    name: "Feedback", min: 0,    max: 1,    def: 0.5, unit: "%",  cc: 24 },
+  { id: "cross",       name: "Cross",    min: 0,    max: 1,    def: 0.3, unit: "%",  cc: 25 },
+  // How far its sloth moves each delay's time, and which way
+  { id: "delay_1_mod", name: "Delay 1 Mod", min: -1, max: 1,   def: 0.35, unit: "%", cc: 71 },
+  { id: "delay_2_mod", name: "Delay 2 Mod", min: -1, max: 1,   def: 0.35, unit: "%", cc: 72 },
+  { id: "delay_3_mod", name: "Delay 3 Mod", min: -1, max: 1,   def: 0.35, unit: "%", cc: 73 },
+  { id: "path",        name: "Path",     labels: ["SIDE BY SIDE", "ONE INTO THE NEXT"], def: 0, cc: 82 },
+
+  // Freeze
+  { id: "buf_freeze",  name: "Freeze",   kind: "toggle", cc: 81 },
+  { id: "buf_pos",     name: "Position", min: 0,    max: 1,    def: 1,   unit: "%",  cc: 26 },
+  { id: "buf_size",    name: "Size",     min: 0.04, max: 4,    def: 0.8, unit: "s",  cc: 27, skew: 0.4 },
+  { id: "buf_pitch",   name: "Pitch",    min: -24,  max: 24,   def: 0,   unit: "st", cc: 28 },
+
+  { id: "buf_pos_mod",   name: "Position Mod", min: -1, max: 1, def: 0,  unit: "%",  cc: 76 },
+  { id: "buf_size_mod",  name: "Size Mod",     min: -1, max: 1, def: 0,  unit: "%",  cc: 77 },
+  { id: "buf_pitch_mod", name: "Pitch Mod",    min: -1, max: 1, def: 0,  unit: "%",  cc: 78 },
+
+  // Sloths
+  { id: "chaos_rate",  name: "Speed",    min: 0.1,  max: 16,   def: 1.5, unit: "x",  cc: 41, skew: 0.35 },
+  { id: "chaos_roam",  name: "Roam",     min: 0,    max: 1,    def: 0.4, unit: "%",  cc: 44 },
+  { id: "chaos",       name: "Sloths On", kind: "toggle", def: 1, cc: 83 },
+  { id: "chaos_kick",  name: "Kick",     kind: "trigger", cc: 84 },
+
+  // Output
+  { id: "grit",        name: "Grit",     min: 0,    max: 1,    def: 0.25, unit: "%", cc: 45 },
+  { id: "width",       name: "Width",    min: 0,    max: 1,    def: 0.7,  unit: "%", cc: 46 },
+  { id: "out_1_lvl",   name: "Level 1",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 51 },
+  { id: "out_2_lvl",   name: "Level 2",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 52 },
+  { id: "out_3_lvl",   name: "Level 3",  min: 0,    max: 1,    def: 0.8,  unit: "%", cc: 53 },
+  { id: "out_1_mod",   name: "Level 1 Mod", min: -1, max: 1,   def: 0.4,  unit: "%", cc: 54 },
+  { id: "out_2_mod",   name: "Level 2 Mod", min: -1, max: 1,   def: 0.4,  unit: "%", cc: 55 },
+  { id: "out_3_mod",   name: "Level 3 Mod", min: -1, max: 1,   def: 0.4,  unit: "%", cc: 56 },
+  { id: "mix",         name: "Mix",      min: 0,    max: 1,    def: 0.5,  unit: "%", cc: 59 },
+  { id: "bypass",      name: "Bypass",   kind: "toggle", cc: 85 }
+]);
+</script>
+
+<!-- ===== WIRING ===== -->
+<script>
+const put = (id, part) => { document.getElementById(id).appendChild(part.el); return part; };
+// Double-click sends these to none of it, not to where they start.
+const toZero = control => () => control.setScaledValue(0);
+// Delay 1 is amber, 2 is cyan and 3 is coral, everywhere on the panel.
+const colours = ["#f4b848", "#66d9cf", "#e8765c"], cream = "var(--cream)";
+
+// Pitch moves in whole semitones, so that is what it says.
+c.buf_pitch.text = () => { const n = Math.round(c.buf_pitch.getScaledValue()); return (n > 0 ? "+" : "") + n + " st"; };
+
+// A knob with its attenuverter beside it, tagged with the sloth that moves it. The bright dot on its ring is where
+// the sloth has taken it, and the line runs there from where the knob is set.
+function moved(row, control, amount, sloth, colour) {
+  const knob = put(row, Lab.knob(control, { colour }));
+  knob.el.appendChild(Lab.amount(amount, { tag: "S" + sloth, tagClass: "q" + sloth, reset: toZero(amount) }).el);
+  const ring = knob.el.querySelector(".knob-arc"), mark = colour === cream ? colours[sloth - 1] : "#fff";
+  ring.insertAdjacentHTML("beforeend", `<path d="M 11 45 A 24 24 0 1 1 45 45" pathLength="100" fill="none" stroke="${mark}" stroke-width="3"/><circle r="3.8" fill="${mark}" stroke="#12120e" stroke-width="1"/>`);
+  const line = ring.querySelector("path:last-of-type"), dot = ring.querySelector("circle");
+  return value => {
+    const live = amount.getScaledValue() !== 0 && c.chaos.isOn();
+    line.style.display = dot.style.display = live ? "" : "none";
+    if (!live) return;
+    const at = Math.max(0, Math.min(1, value)), set = control.getNormalisedValue(), angle = (-225 + 270 * at) * Math.PI / 180;
+    line.setAttribute("stroke-dasharray", `0 ${Math.min(at, set) * 100} ${Math.abs(at - set) * 100} 200`);
+    dot.setAttribute("cx", 28 + 24 * Math.cos(angle)); dot.setAttribute("cy", 28 + 24 * Math.sin(angle));
+  };
+}
+const delays = [c.delay_1, c.delay_2, c.delay_3].map((d, i) => moved("delayRow", d, [c.delay_1_mod, c.delay_2_mod, c.delay_3_mod][i], i + 1, colours[i]));
+put("delayRow", Lab.knob(c.feedback, { colour: cream, reset: toZero(c.feedback) }));
+put("delayRow", Lab.knob(c.cross, { colour: cream, reset: toZero(c.cross) }));
+put("pathRow", Lab.choice(c.path));
+
+const loop = [moved("freezeRow", c.buf_pos, c.buf_pos_mod, 2, cream), moved("freezeRow", c.buf_size, c.buf_size_mod, 3, cream), moved("freezeRow", c.buf_pitch, c.buf_pitch_mod, 1, cream)];
+const ringAt = (v, min, max, skew = 1) => Math.pow(Math.max(0, Math.min(1, (v - min) / (max - min))), skew);
+for (const show of [...delays, ...loop]) show(0);
+put("freezeButton", Lab.button(c.buf_freeze));
+
+put("slothRow", Lab.knob(c.chaos_rate, { colour: cream }));
+put("slothRow", Lab.knob(c.chaos_roam, { colour: cream, reset: toZero(c.chaos_roam) }));
+put("slothButtons", Lab.button(c.chaos));
+put("slothButtons", Lab.button(c.chaos_kick));
+
+const side = document.createElement("div");
+side.style.cssText = "display:flex;flex-direction:column;justify-content:space-around;align-items:center;";
+side.append(Lab.knob(c.grit, { colour: cream, reset: toZero(c.grit) }).el, Lab.knob(c.width, { colour: cream, reset: toZero(c.width) }).el);
+put("outRow", { el: side });
+// The same for a fader: the attenuverter beside it, and the dot and line along its slot.
+function movedFader(control, amount, sloth) {
+  const fader = Lab.fader(control), pair = document.createElement("div"), colour = colours[sloth - 1];
+  pair.style.cssText = "display:flex;align-items:stretch;";
+  const knob = Lab.amount(amount, { tag: "S" + sloth, tagClass: "q" + sloth, reset: toZero(amount) }).el;
+  knob.style.alignSelf = "center";
+  pair.append(fader.el, knob);
+  put("outRow", { el: pair });
+  const track = fader.el.querySelector(".fader-track"), line = document.createElement("div"), dot = document.createElement("div");
+  line.style.cssText = `position:absolute;left:50%;width:4px;margin-left:-2px;background:${colour};pointer-events:none;`;
+  dot.style.cssText = `position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;box-sizing:border-box;border:1px solid #12120e;background:${colour};pointer-events:none;`;
+  track.append(line, dot);
+  return value => {
+    const live = amount.getScaledValue() !== 0 && c.chaos.isOn(), set = control.getNormalisedValue(), at = live ? Math.max(0, Math.min(1, value)) : set;
+    fader.ghost(set);
+    line.style.display = dot.style.display = live ? "" : "none";
+    line.style.bottom = 8 + Math.min(at, set) * 84 + "%"; line.style.height = Math.abs(at - set) * 84 + "%";
+    dot.style.bottom = 8 + at * 84 + "%";
+  };
+}
+const levels = [movedFader(c.out_1_lvl, c.out_1_mod, 2), movedFader(c.out_2_lvl, c.out_2_mod, 3), movedFader(c.out_3_lvl, c.out_3_mod, 1)];
+put("outRow", Lab.fader(c.mix));
+const end = document.createElement("div");
+end.style.cssText = "display:flex;align-items:center;";
+end.append(Lab.button(c.bypass).el);
+put("outRow", { el: end });
+
+const hitMeter = Lab.meter(document.getElementById("meter"), 2);
+const canvas = document.getElementById("screen"), ctx = canvas.getContext("2d");
+const trails = [[], [], []];
+const ink = a => `rgba(235, 220, 180, ${a})`;
+
+// The screen: what was recorded along the top, the three echoes below it, the three sloths on the right.
+function draw(t) {
+  const W = canvas.width, H = canvas.height, right = 1780, left = 30;
+  ctx.fillStyle = "#12120e";
+  ctx.fillRect(0, 0, W, H);
+  ctx.font = "600 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+
+  // The last four seconds, newest on the right. The bright part is what loops when frozen.
+  const top = 36, tall = 104, wide = right - left - 40, bar = wide / t.wave.length;
+  ctx.fillStyle = ink(0.6);
+  ctx.fillText(t.frozen ? "FROZEN" : "LAST 4 SECONDS", left, 26);
+  ctx.textAlign = "right"; ctx.fillText(t.frozen ? "" : "NOW", left + wide, 26); ctx.textAlign = "left";
+  const from = t.start * t.wave.length, to = from + t.size * t.wave.length;
+  for (let i = 0; i < t.wave.length; i++) {
+    const h = Math.max(2, Math.min(1, t.wave[i] * 1.3) * tall), inside = i + 1 > from && i < to;
+    ctx.fillStyle = inside ? (t.frozen ? "#f2ebd9" : ink(0.5)) : ink(0.2);
+    ctx.fillRect(left + i * bar, top + (tall - h) / 2, Math.max(1, bar - 2), h);
+  }
+  if (t.frozen) {
+    ctx.fillStyle = "#ff8f5a";
+    ctx.fillRect(left + t.head * wide - 2, top, 4, tall);
+  }
+
+  // Each echo: where it lands in time, how loud it is, and where it sits from left to right.
+  const along = left + 40, length = 1290, panAt = along + length + 90, panWide = 240;
+  ctx.fillStyle = ink(0.35);
+  for (const ms of [0, 250, 500, 750, 1000, 1250]) {
+    const x = along + ms / 1300 * length;
+    ctx.fillRect(x, 172, 1, 138);
+    ctx.fillText(ms + (ms === 1250 ? " ms" : ""), x + 6, 340);
+  }
+  ctx.fillText("L", panAt - 4, 340); ctx.fillText("R", panAt + panWide - 8, 340);
+  for (let i = 0; i < 3; i++) {
+    const y = 194 + i * 46, x = along + Math.min(1300, t.ms[i]) / 1300 * length;
+    ctx.fillStyle = colours[i];
+    ctx.fillText(i + 1, left, y + 8);
+    ctx.globalAlpha = 0.25;
+    ctx.fillRect(along, y - 1, x - along, 3);
+    ctx.fillRect(panAt, y - 1, panWide, 3);
+    ctx.globalAlpha = 0.3 + 0.7 * Math.min(1, t.loud[i] * 3);
+    const r = 5 + 13 * t.level[i];
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(panAt + (t.pan[i] + 1) / 2 * panWide, y, r, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // The sloths.
+  const cx = (right + W - 20) / 2, cy = H / 2 + 10, size = 140;
+  ctx.fillStyle = ink(0.6);
+  ctx.fillText(t.on ? "SLOTHS" : "SLOTHS ASLEEP", right, 26);
+  for (let i = 0; i < 3; i++) {
+    const trail = trails[i], x = cx + t.x[i] * size, y = cy - t.y[i] * size, last = trail[trail.length - 1];
+    if (!last || Math.hypot(x - last[0], y - last[1]) > 2) trail.push([x, y]);
+    if (trail.length > 160) trail.shift();
+    ctx.strokeStyle = ctx.fillStyle = colours[i];
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = t.on ? 0.5 : 0.15;
+    ctx.beginPath();
+    for (const [px, py] of trail) ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.globalAlpha = t.on ? 1 : 0.3;
+    ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+draw({ frozen: 0, start: 0.8, size: 0.2, head: 0, wave: new Float32Array(200), ms: [240, 360, 540], level: [0.8, 0.8, 0.8],
+  loud: [0, 0, 0], pan: [-0.7, 0, 0.7], on: 1, x: [-0.5, 0, 0.5], y: [0, 0, 0] });
+
+Lab.fit(document.getElementById("panel"), 40, 100);
+
+Lab.sketch(c, (shown, peak) => {
+  hitMeter(peak.out);
+  const t = shown.tel;
+  if (!t) return;
+  for (let i = 0; i < 3; i++) {
+    delays[i](ringAt(t.aim[i], 20, 1200, 0.45));
+    levels[i](t.level[i]);
+  }
+  loop[0](t.loop[0]); loop[1](ringAt(t.loop[1], 0.04, 4, 0.4)); loop[2](ringAt(t.loop[2], -24, 24));
+  draw(t);
+});
+</script>
+
+<!-- ===== SOUND ===== -->
+<script type="text/sound" id="sound">
+const BINS = 200;
+
+function setup(lab, rate) {
+  const length = Math.ceil(rate * 2.6), keep = Math.floor(rate * 4);
+  const stage = (x, y, z) => ({ line: new Float32Array(length), at: 0, time: 0, level: 0, left: 0, right: 0,
+    out: 0, low: 0, dcIn: 0, dcOut: 0, held: 0, phase: 0, loud: 0, sloth: { x, y, z } });
+  return {
+    lab, rate, length,
+    stages: [stage(0.18, -0.11, 0.06), stage(-0.24, 0.14, -0.05), stage(0.31, 0.07, -0.09)],
+    // Always recording into `tape`. Freezing copies it, oldest first, into `loop`.
+    keep, tape: new Float32Array(keep), tapeAt: 0, filled: 0, loop: new Float32Array(keep), loopFilled: 0,
+    peaks: new Float32Array(BINS), loopPeaks: new Float32Array(BINS),
+    play: 0, begin: 0, size: 1, setPos: 0, setSize: 0, join: 1, old: 0, fade: 1, wasFrozen: false, frozen: 0, kicked: false,
+    z: [0, 0, 0], both: [0, 0, 0], self: 0, next: 0, ring: 0, chain: 0, dry: 1, wet: 0, bypass: 0, driven: 0, started: false,
+    tel: { frozen: 0, start: 0, size: 0, head: 0, wave: new Float32Array(BINS), ms: [0, 0, 0], aim: [0, 0, 0], loop: [0, 0, 0], level: [0, 0, 0],
+      loud: [0, 0, 0], pan: [0, 0, 0], on: 1, x: [0, 0, 0], y: [0, 0, 0] }
+  };
+}
+
+const clamp = (v, low, high) => (v < low ? low : v > high ? high : v);
+
+// The Sloth: a slow double scroll, dx = y, dy = z, dz = -az - y + k tanh(gx) - x. A midpoint step.
+function crawl(s, h) {
+  const a = 0.6, k = 2, g = 3;
+  const x = s.x + 0.5 * h * s.y, y = s.y + 0.5 * h * s.z;
+  const z = s.z + 0.5 * h * (-a * s.z - s.y + k * Math.tanh(g * s.x) - s.x);
+  s.x += h * y; s.y += h * z; s.z += h * (-a * z - y + k * Math.tanh(g * x) - x);
+  if (!(Math.abs(s.x) < 8)) { s.x = 0.18; s.y = -0.11; s.z = 0.06; }
+}
+
+// A smooth read between samples (Hermite), `behind` samples back from `at`.
+function read(line, length, at, behind) {
+  let p = at - behind;
+  if (p < 0) p += length;
+  const i = Math.floor(p), f = p - i;
+  const a = line[i > 0 ? i - 1 : length - 1], b = line[i], c = line[i + 1 < length ? i + 1 : i + 1 - length], d = line[i + 2 < length ? i + 2 : i + 2 - length];
+  const m = 0.5 * (c - a), n = a - 2.5 * b + 2 * c - 0.5 * d, o = 0.5 * (d - a) + 1.5 * (b - c);
+  return ((o * f + n) * f + m) * f + b;
+}
+
+// From the frozen loop. Nothing outside it.
+function pick(loop, length, p) {
+  const i = Math.floor(p);
+  return i < 0 || i + 1 >= length ? 0 : loop[i] + (loop[i + 1] - loop[i]) * (p - i);
+}
+
+// Leaves anything under 0.7 alone, and never passes 1.
+function ceiling(v) {
+  const a = Math.abs(v);
+  return a <= 0.7 ? v : Math.sign(v) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28));
+}
+
+function process(s, c, input, output, n) {
+  const rate = s.rate, tel = s.tel, on = c.chaos >= 0.5 ? 1 : 0;
+
+  // Kick throws every sloth to the other side.
+  const kick = c.chaos_kick >= 0.5;
+  if (kick && !s.kicked) for (const { sloth } of s.stages) { sloth.x = -sloth.x; sloth.y = -sloth.y; sloth.z = -sloth.z; }
+  s.kicked = kick;
+
+  // Freeze: copy the last four seconds, oldest first.
+  const frozen = c.buf_freeze >= 0.5;
+  if (frozen && !s.wasFrozen) {
+    s.loop.set(s.tape.subarray(s.tapeAt), 0);
+    s.loop.set(s.tape.subarray(0, s.tapeAt), s.keep - s.tapeAt);
+    const bin = Math.min(BINS - 1, Math.floor(s.tapeAt / s.keep * BINS)) + 1;
+    for (let i = 0; i < BINS; i++) s.loopPeaks[i] = s.peaks[(bin + i) % BINS];
+    s.loopFilled = s.filled;
+  }
+  // The sloths. Time, level, place and the loop each take all three of them, in a different order and from a
+  // different side of the sloth, so no two controls of a kind move together and no signal is used twice:
+  //            1   2   3
+  //   time     S1  S2  S3   its x
+  //   level    S2  S3  S1   its y
+  //   place    S3  S1  S2   its z
+  //   loop     S2  S3  S1   y and z together: Position, Size, Pitch
+  const pace = n / rate * c.chaos_rate, steps = Math.ceil(pace / 0.02);
+  for (let k = 0; k < 3; k++) {
+    const sloth = s.stages[k].sloth, speed = k === 0 ? 1 : k === 1 ? 0.73 : 0.54;
+    if (on) for (let j = 0; j < steps; j++) crawl(sloth, pace * speed / steps);
+    tel.x[k] = clamp(sloth.x * 0.26, -1, 1); tel.y[k] = clamp(sloth.y * 0.42, -1, 1); s.z[k] = clamp(sloth.z * 0.42, -1, 1);
+    s.both[k] = clamp((tel.y[k] + s.z[k]) * 0.8, -1, 1);
+  }
+  // An attenuverter: gentle round the middle, so small moves are easy to set.
+  const bend = amount => on * amount * Math.abs(amount);
+
+  // The part that loops. It only ever reaches back over what has been recorded.
+  const have = frozen ? s.loopFilled : s.keep;
+  const pos = clamp(c.buf_pos + s.both[1] * on * c.buf_pos_mod, 0, 1);
+  const seconds = clamp(c.buf_size * Math.pow(2, s.both[2] * on * c.buf_size_mod * 3), 0.04, 4);
+  const semitones = clamp(Math.round(c.buf_pitch + s.both[0] * on * c.buf_pitch_mod * 12), -24, 24);
+  const size = Math.max(Math.round(0.04 * rate), Math.min(have, Math.round(seconds * rate)));
+  const begin = s.keep - size - Math.round((1 - pos) * Math.max(0, have - size));
+  const step = Math.pow(2, semitones / 12);
+  tel.loop[0] = pos; tel.loop[1] = seconds; tel.loop[2] = semitones;
+  // A sloth's moves are taken each time the loop comes round. A hand on Position or Size is heard at once.
+  const turned = Math.abs(c.buf_pos - s.setPos) > 0.0005 || Math.abs(c.buf_size - s.setSize) > 0.0005;
+  if (frozen && !s.wasFrozen) { s.begin = begin; s.size = size; s.play = 0; s.old = -Infinity; s.fade = 0; s.join = Math.min(Math.round(0.02 * rate) * step, size * 0.25); s.setPos = c.buf_pos; s.setSize = c.buf_size; }
+  s.wasFrozen = frozen;
+  let again = turned && frozen;
+  // Joins overlap by 20 ms of listening, or a quarter of a short loop.
+  const cross = Math.round(0.02 * rate);
+
+  // Feedback is how long it goes on; Cross is how much of it goes to the next delay and not to itself.
+  // The gain round any loop is never above Feedback, so it can't run away until Feedback is right at the top.
+  const g = c.feedback * 1.04, inLine = Math.round(c.path) === 1;
+  const self = g * (1 - c.cross), next = inLine ? 0 : g * c.cross;
+  const ring = inLine ? g * c.cross * Math.pow(Math.max(0, 1 - self), 3) : 0;
+
+  // Grit: drive going in, duller and slower chips after it.
+  const grit = c.grit, drive = 1 + grit * grit * 14, makeUp = 1 / Math.pow(drive, 0.6), chip = 1 - 0.86 * grit;
+  const rough = clamp(grit * 1.5 - 0.15, 0, 1);
+
+  const base = [c.delay_1, c.delay_2, c.delay_3], depth = [c.delay_1_mod, c.delay_2_mod, c.delay_3_mod], fader = [c.out_1_lvl, c.out_2_lvl, c.out_3_lvl], level = [c.out_1_mod, c.out_2_mod, c.out_3_mod];
+  for (let k = 0; k < 3; k++) {
+    const st = s.stages[k], y = tel.y[(k + 1) % 3], z = s.z[(k + 2) % 3];
+    const ms = clamp(base[k] * Math.pow(2, tel.x[k] * bend(depth[k]) * 1.2), 20, 2400);
+    const pan = clamp((k - 1) * c.width + on * z * c.chaos_roam, -1, 1), angle = (pan + 1) * Math.PI / 4;
+    st.toTime = ms * 0.001 * rate;
+    // From the fader down, to nothing at 100%. Never louder than the fader. Minus turns it upside down.
+    const duck = on * Math.abs(level[k]);
+    st.toLevel = fader[k] * (1 - duck * (0.5 - 0.5 * Math.sign(level[k]) * y));
+    st.toLeft = Math.cos(angle); st.toRight = Math.sin(angle);
+    st.dull = 1 - Math.exp(-2 * Math.PI * (10500 * Math.pow(0.2, grit) / (1 + ms / 1600)) / rate);
+    if (!s.started) { st.time = st.toTime; st.level = st.toLevel; st.left = st.toLeft; st.right = st.toRight; }
+    tel.aim[k] = ms; tel.pan[k] = pan; tel.level[k] = st.toLevel; tel.ms[k] = st.time / rate * 1000;
+  }
+  s.started = true;
+
+  const quick = 1 - Math.exp(-1 / (0.015 * rate)), slow = 1 - Math.exp(-1 / (0.12 * rate)), dc = 1 - 2 * Math.PI * 20 / rate;
+  const toDry = Math.cos(c.mix * Math.PI / 2), toWet = Math.sin(c.mix * Math.PI / 2) * 1.7;
+  const toBypass = c.bypass >= 0.5 ? 1 : 0, toFrozen = frozen ? 1 : 0, toChain = inLine ? 1 : 0;
+  const [one, two, three] = s.stages;
+
+  for (let i = 0; i < n; i++) {
+    const inL = input.left[i], inR = input.right[i], live = 0.5 * (inL + inR);
+
+    // Always recording, also while frozen, so the next freeze has what was just played.
+    const bin = Math.min(BINS - 1, Math.floor(s.tapeAt / s.keep * BINS));
+    if (bin !== s.bin) { s.bin = bin; s.peaks[bin] = 0; }
+    s.peaks[bin] = Math.max(s.peaks[bin], Math.abs(live));
+    s.tape[s.tapeAt] = live;
+    s.tapeAt = s.tapeAt + 1 < s.keep ? s.tapeAt + 1 : 0;
+    if (s.filled < s.keep) s.filled++;
+
+    let looped = 0;
+    if (s.frozen > 0.0001 || frozen) {
+      const overlap = Math.min(cross * step, s.size * 0.25);
+      s.play += step; s.old += step;
+      if (s.fade < 1) s.fade = Math.min(1, s.fade + step / s.join);
+      if (s.fade >= 1 && (again || s.play >= s.size - overlap - step)) {
+        s.old = s.begin + s.play; s.begin = begin; s.size = size; s.play = 0; s.fade = 0; s.join = overlap;
+        s.setPos = c.buf_pos; s.setSize = c.buf_size; again = false;
+      }
+      looped = pick(s.loop, s.keep, s.begin + s.play) * Math.sin(s.fade * Math.PI / 2);
+      if (s.fade < 1 && s.old >= 0) looped += pick(s.loop, s.keep, s.old) * Math.cos(s.fade * Math.PI / 2);
+    }
+    s.frozen += (toFrozen - s.frozen) * quick;
+    const feed = live + (looped - live) * s.frozen;
+
+    // Drive, at four points between this sample and the last, so it doesn't turn to fizz.
+    const last = s.driven, move = feed - last;
+    s.driven = feed;
+    const driven = 0.25 * makeUp * (Math.tanh(drive * (last + 0.25 * move)) + Math.tanh(drive * (last + 0.5 * move)) + Math.tanh(drive * (last + 0.75 * move)) + Math.tanh(drive * feed));
+
+    s.self += (self - s.self) * quick; s.next += (next - s.next) * quick;
+    s.ring += (ring - s.ring) * quick; s.chain += (toChain - s.chain) * quick;
+    const o1 = one.out, o2 = two.out, o3 = three.out, side = 1 - s.chain;
+    const into1 = driven + o1 * s.self + o3 * (s.next + s.ring);
+    const into2 = driven * side + o2 * s.self + o1 * (s.next + s.chain);
+    const into3 = driven * side + o3 * s.self + o2 * (s.next + s.chain);
+
+    let wetL = 0, wetR = 0;
+    for (let k = 0; k < 3; k++) {
+      const st = k === 0 ? one : k === 1 ? two : three, into = k === 0 ? into1 : k === 1 ? into2 : into3;
+      st.time += (st.toTime - st.time) * slow;
+      st.line[st.at] = Math.tanh(into);
+      const delayed = read(st.line, s.length, st.at, st.time);
+      st.at = st.at + 1 < s.length ? st.at + 1 : 0;
+
+      st.phase += chip;
+      if (st.phase >= 1) { st.phase -= 1; st.held = delayed; }
+      st.low += (delayed + (st.held - delayed) * rough - st.low) * st.dull;
+      st.dcOut = st.low - st.dcIn + dc * st.dcOut; st.dcIn = st.low;
+      if (!Number.isFinite(st.dcOut)) st.dcOut = st.low = st.dcIn = st.held = 0;
+      st.out = st.dcOut;
+
+      st.level += (st.toLevel - st.level) * quick;
+      st.left += (st.toLeft - st.left) * quick; st.right += (st.toRight - st.right) * quick;
+      const heard = st.out * st.level;
+      st.loud = Math.max(st.loud * 0.9999, Math.abs(heard));
+      wetL += heard * st.left; wetR += heard * st.right;
+    }
+
+    s.dry += (toDry - s.dry) * quick; s.wet += (toWet - s.wet) * quick; s.bypass += (toBypass - s.bypass) * quick;
+    output.left[i] = ceiling(inL * s.dry + wetL * s.wet) * (1 - s.bypass) + inL * s.bypass;
+    output.right[i] = ceiling(inR * s.dry + wetR * s.wet) * (1 - s.bypass) + inR * s.bypass;
+  }
+
+  for (let k = 0; k < 3; k++) tel.loud[k] = s.stages[k].loud;
+  tel.on = on; tel.frozen = toFrozen;
+  tel.start = (frozen ? s.begin : begin) / s.keep; tel.size = (frozen ? s.size : size) / s.keep; tel.head = (s.begin + s.play) / s.keep;
+  if (frozen) tel.wave.set(s.loopPeaks);
+  else for (let i = 0; i < BINS; i++) tel.wave[i] = s.peaks[(s.bin + 1 + i) % BINS];
+  s.lab.show("tel", tel);
+}
+</script>
+
+<!-- ===== NOTES =====
+  For whoever makes the plugin. Filled in when the sketch is finished.
+  What it is:
+    Three dirty delays, pushed about by three Sloths (slow chaotic double scrolls), with a freeze in front.
+
+  Signal path, in order:
+    1. The input, summed to mono, is always recorded into a four second buffer, also while frozen.
+    2. Freeze copies those four seconds and loops a part of them into the delays, in place of the live input. The dry
+       sound carries on, so it can be played over. Joins are 20 ms equal-power crossfades.
+    3. Grit: tanh drive, then in each delay a sample and hold and a low-pass.
+    4. Three delays, 20 to 1200 ms. Side By Side feeds all three. One Into The Next feeds 1, then 2, then 3.
+       Feedback is the gain round the loops. Cross moves it from each delay to the next (3 goes back to 1).
+    5. Each delay has its own level and place. Width spreads them: 1 left, 2 middle, 3 right.
+    6. Equal-power Mix, then a ceiling that leaves anything under 0.7 untouched.
+
+  How it is played, and the controls that matter most:
+    - Feedback, Freeze, the three delay times and Mix.
+    - Sloths 1, 2 and 3 run at 1, 0.73 and 0.54 times Speed. Delay 1, 2, 3, Position, Size, Pitch and Level 1, 2, 3 each
+      have an attenuverter, tagged with its sloth. A level only goes down from its fader. Roam moves the three places. Time, level, place
+      and loop each take the three sloths in a different order (the table is in SOUND), so no two of a kind share one.
+    - Sloth moves of Position and Size are taken when the loop comes round. Pitch follows at once, in semitones.
+    - Sloths On holds them still and takes their effect away. Kick throws all three to the other side.
+    - Double-click sends Feedback, Cross, Roam, Grit, Width and the attenuverters to 0, and the rest to where they start.
+
+  What the plugin must do that this sketch can't (host tempo, longer recording, and so on):
+    - Kick is momentary and must not be saved in a project. The frozen sound isn't saved either.
+    - Use the library's oversampled Drive in place of the four point average.
+    - The freeze copy is done in one block here. In C++ swap buffers, or spread it out.
+
+  Anything undecided:
+    - Whether the delay times should follow the host tempo.
+-->
+</body>
+</html>

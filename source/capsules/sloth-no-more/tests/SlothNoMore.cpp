@@ -1,0 +1,295 @@
+// Sloth No More's own tests: that it can't run away or blow up, that Freeze loops what was just played, and that the
+// sloths move what they should. How it should sound is judged by ear, against handoff/sketch.html. Run them with
+// ./Tests "[capsule]".
+
+#include <Capsule.h>
+#include <algorithm>
+#include <array>
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstddef>
+#include <functional>
+#include <memory>
+#include <numbers>
+#include <utility>
+#include <vector>
+
+namespace
+{
+using Input = std::function<double (double)>;   // the sound at a time in seconds
+
+double tone (double t, double hz = 220.0, double level = 0.3) { return level * std::sin (2.0 * std::numbers::pi * hz * t); }
+double blip (double t) { return t < 0.1 ? tone (t) : 0.0; }
+double silence (double) { return 0.0; }
+
+struct Rig
+{
+    std::unique_ptr<capsule::Capsule> capsule;
+    capsule::Settings settings;
+    double rate, time = 0.0;
+
+    Rig (const capsule::Settings& s, double sampleRate = 48000.0, std::uint32_t seed = 1234)
+        : capsule (std::make_unique<capsule::Capsule> (seed)), settings (s), rate (sampleRate)
+    {
+        capsule->prepare (rate, settings);
+    }
+
+    // The left side of what comes out.
+    std::vector<float> play (double seconds, const Input& input, std::size_t block = 64)
+    {
+        const auto total = static_cast<std::size_t> (std::lround (seconds * rate));
+        std::vector<float> heard, left (block), right (block);
+        heard.reserve (total);
+        for (std::size_t done = 0; done < total;)
+        {
+            const auto count = std::min (block, total - done);
+            for (std::size_t i = 0; i < count; ++i)
+                left[i] = right[i] = static_cast<float> (input (time + static_cast<double> (i) / rate));
+            capsule->process (left.data(), right.data(), static_cast<int> (count), settings);
+            heard.insert (heard.end(), left.begin(), left.begin() + static_cast<std::ptrdiff_t> (count));
+            time += static_cast<double> (count) / rate;
+            done += count;
+        }
+        return heard;
+    }
+};
+
+double loudness (const std::vector<float>& sound)
+{
+    auto sum = 0.0;
+    for (const auto sample : sound)
+        sum += static_cast<double> (sample) * static_cast<double> (sample);
+    return std::sqrt (sum / static_cast<double> (std::max (std::size_t { 1 }, sound.size())));
+}
+
+bool allSane (const std::vector<float>& sound, double most = 1.0)
+{
+    return std::all_of (sound.begin(), sound.end(), [=] (float sample) {
+        return capsule::isSane (static_cast<double> (sample)) && std::abs (static_cast<double> (sample)) <= most;
+    });
+}
+
+// Only the delays are heard, clean, and nothing moves them.
+capsule::Settings plain()
+{
+    capsule::Settings s;
+    s.mix = 1.0;
+    s.modulation.on = false;
+    s.delays.grit = s.delays.feedback = s.delays.cross = 0.0;
+    return s;
+}
+
+// Every sloth as far as it goes.
+void wild (capsule::Settings& s)
+{
+    auto& m = s.modulation;
+    m.on = true;
+    m.speed = 16.0;
+    m.time = { 1.0, -1.0, 1.0 };
+    m.level = { 1.0, -1.0, 1.0 };
+    m.position = m.size = m.pitch = m.roam = 1.0;
+}
+}
+
+TEST_CASE ("The repeats die away at 90% Feedback, whatever Cross and Path are", "[capsule]")
+{
+    for (const auto chain : { false, true })
+        for (const auto cross : { 0.0, 0.5, 1.0 })
+            for (const auto moving : { false, true })
+            {
+                CAPTURE (chain, cross, moving);
+                auto s = plain();
+                s.delays.feedback = 0.9;
+                s.delays.cross = cross;
+                s.delays.chain = chain;
+                s.modulation.on = moving;
+                Rig rig { s };
+                const auto early = loudness (rig.play (3.0, blip));
+                rig.play (27.0, silence);
+                const auto late = loudness (rig.play (2.0, silence));
+                CHECK (early > 0.001);
+                CHECK (late < early * 0.1);
+            }
+}
+
+TEST_CASE ("Everything up stays under the ceiling, at any rate", "[capsule]")
+{
+    for (const auto rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
+        for (const auto chain : { false, true })
+        {
+            CAPTURE (rate, chain);
+            auto s = plain();
+            wild (s);
+            s.delays = { { 20.0, 1200.0, 20.0 }, { 1.0, 1.0, 1.0 }, 1.0, 0.5, 1.0, 1.0, chain };
+            s.freeze.semitones = 24.0;
+            Rig rig { s, rate };
+            for (int i = 0; i < 6; ++i)
+            {
+                rig.settings.freeze.on = i % 2 == 1;
+                rig.settings.kick = i % 2 == 0;
+                rig.settings.freeze.length = i % 3 == 0 ? 0.04 : 4.0;
+                CHECK (allSane (rig.play (0.7, [] (double t) { return tone (t, 110.0, 4.0); })));
+            }
+        }
+}
+
+TEST_CASE ("Mix at 0 and Bypass leave the sound alone", "[capsule]")
+{
+    for (const auto bypass : { false, true })
+    {
+        CAPTURE (bypass);
+        auto s = plain();
+        s.mix = bypass ? 1.0 : 0.0;
+        s.bypass = bypass;
+        s.delays.grit = 1.0;
+        Rig rig { s };
+        const auto heard = rig.play (0.5, [] (double t) { return tone (t); });
+        auto furthest = 0.0;
+        for (std::size_t i = 0; i < heard.size(); ++i)
+            furthest = std::max (furthest, std::abs (static_cast<double> (heard[i]) - tone (static_cast<double> (i) / 48000.0)));
+        CHECK (furthest < 0.0001);
+    }
+}
+
+TEST_CASE ("Each delay lands when its knob says, at any rate", "[capsule]")
+{
+    for (const auto rate : { 44100.0, 96000.0 })
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            CAPTURE (rate, k);
+            auto s = plain();
+            s.delays.level = { 0.0, 0.0, 0.0 };
+            s.delays.level[k] = 1.0;
+            s.delays.width = 0.0;
+            Rig rig { s, rate };
+            const auto heard = rig.play (0.8, [] (double t) { return t < 0.001 ? 0.5 : 0.0; });
+            const auto loudest = std::max_element (heard.begin(), heard.end(), [] (float a, float b) { return std::abs (a) < std::abs (b); });
+            const auto ms = static_cast<double> (loudest - heard.begin()) / rate * 1000.0;
+            CHECK (std::abs (ms - s.delays.ms[k]) < 4.0);   // the drive's filter makes it about 1 ms late
+        }
+}
+
+TEST_CASE ("Freeze loops what was just played, and the dry sound carries on", "[capsule]")
+{
+    auto s = plain();
+    Rig rig { s };
+    rig.play (2.0, [] (double t) { return tone (t); });
+    rig.settings.freeze.on = true;
+    rig.play (1.0, silence);
+    for (int i = 0; i < 3; ++i)
+        CHECK (loudness (rig.play (1.0, silence)) > 0.03);
+
+    // Dry only, while it is frozen.
+    rig.settings.mix = 0.0;
+    rig.play (0.5, silence);
+    CHECK (loudness (rig.play (0.2, [] (double t) { return tone (t); })) > 0.15);
+
+    rig.settings.mix = 1.0;
+    rig.settings.freeze.on = false;
+    rig.play (2.0, silence);
+    CHECK (loudness (rig.play (0.5, silence)) < 0.001);
+}
+
+TEST_CASE ("Freeze with little or nothing recorded is safe", "[capsule]")
+{
+    auto s = plain();
+    s.freeze.on = true;
+    Rig nothing { s };
+    CHECK (loudness (nothing.play (1.0, silence)) < 0.0001);
+
+    s.freeze.on = false;
+    Rig little { s };
+    little.play (0.01, [] (double t) { return tone (t); });
+    little.settings.freeze.on = true;
+    wild (little.settings);
+    CHECK (allSane (little.play (2.0, silence)));
+}
+
+TEST_CASE ("The loop comes round without clicks, also while the sloths move it", "[capsule]")
+{
+    for (const auto moving : { false, true })
+    {
+        CAPTURE (moving);
+        auto s = plain();
+        s.freeze.length = 0.3;
+        s.modulation.on = moving;
+        s.modulation.speed = 4.0;
+        s.modulation.time = s.modulation.level = {};
+        s.modulation.roam = 0.0;
+        s.modulation.position = s.modulation.size = 1.0;
+        Rig rig { s };
+        rig.play (4.5, [] (double t) { return tone (t); });
+        rig.settings.freeze.on = true;
+        rig.play (1.0, silence);
+        const auto heard = rig.play (6.0, silence);
+        auto sharpest = 0.0;
+        for (std::size_t i = 2; i < heard.size(); ++i)
+            sharpest = std::max (sharpest, std::abs (static_cast<double> (heard[i]) - 2.0 * static_cast<double> (heard[i - 1]) + static_cast<double> (heard[i - 2])));
+        CHECK (sharpest < 0.003);   // a click of 1% of full scale is 0.01 or more
+    }
+}
+
+TEST_CASE ("The host's buffer size doesn't change the sound", "[capsule]")
+{
+    capsule::Settings s;
+    wild (s);
+    s.modulation.speed = 3.0;
+    Rig small { s }, large { s };
+    const auto a = small.play (1.5, blip, 17), b = large.play (1.5, blip, 1024);
+    REQUIRE (a.size() == b.size());
+    auto furthest = 0.0f;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        furthest = std::max (furthest, std::abs (a[i] - b[i]));
+    CHECK (furthest < 0.00001f);
+}
+
+TEST_CASE ("No two controls of a kind share a sloth, and two copies don't move together", "[capsule]")
+{
+    namespace route = capsule::route;
+    for (const auto& order : { route::time, route::level, route::place, route::loop })
+        CHECK ((order[0] != order[1] && order[1] != order[2] && order[0] != order[2]));
+    for (std::size_t k = 0; k < 3; ++k)
+        CHECK ((route::time[k] != route::level[k] && route::level[k] != route::place[k] && route::time[k] != route::place[k]));
+
+    capsule::Sloths one, other;
+    one.start (1);
+    other.start (2);
+    auto apart = 0.0, low = 1.0, high = -1.0;
+    for (int i = 0; i < 60000; ++i)
+    {
+        one.advance (0.001, 4.0);
+        other.advance (0.001, 4.0);
+        apart = std::max (apart, std::abs (one.signals().x[0] - other.signals().x[0]));
+        low = std::min (low, one.signals().x[2]);
+        high = std::max (high, one.signals().x[2]);
+    }
+    CHECK (apart > 0.3);
+    CHECK (low < -0.4);   // the slowest one gets to both sides
+    CHECK (high > 0.4);
+}
+
+TEST_CASE ("A level's attenuverter only turns it down, and switching the sloths off puts everything back", "[capsule]")
+{
+    capsule::Sloths sloths;
+    sloths.start (7);
+    capsule::Modulation m;
+    m.level = { 1.0, -1.0, 0.5 };
+    m.position = m.size = m.pitch = 1.0;
+    for (int i = 0; i < 20000; ++i)
+    {
+        sloths.advance (0.001, 8.0);
+        for (const auto gain : m.delays (sloths.signals()).gain)
+            if (gain < 0.0 || gain > 1.0)
+                FAIL ("a gain of " << gain);
+    }
+    m.on = false;
+    const auto delays = m.delays (sloths.signals());
+    const auto freeze = m.freeze (sloths.signals());
+    for (std::size_t k = 0; k < 3; ++k)
+    {
+        CHECK (std::abs (delays.octaves[k]) < 1e-12);
+        CHECK (std::abs (delays.gain[k] - 1.0) < 1e-12);
+        CHECK (std::abs (delays.place[k]) < 1e-12);
+    }
+    CHECK (std::abs (freeze.position) + std::abs (freeze.octaves) + std::abs (freeze.semitones) < 1e-12);
+}
