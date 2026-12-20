@@ -39,6 +39,7 @@
   #inputKnob { display: flex; align-items: center; gap: 6px; margin-left: 12px; cursor: ns-resize; font: 11px var(--mono); color: var(--cream); }
   #inputDb { width: 56px; }
   #inputMeter { width: 54px; }
+  #outRow { gap: 4px; justify-content: space-between; }
   #pathRow { flex-wrap: nowrap; justify-content: space-between; }
   .head { justify-content: space-between; height: 14px; }
   .head::after { display: none; }
@@ -134,6 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "out_1_mod",   name: "Level 1 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 54 },
     { id: "out_2_mod",   name: "Level 2 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 55 },
     { id: "out_3_mod",   name: "Level 3 Mod", min: -1, max: 1,   def: 0.25, unit: "%", cc: 56 },
+    { id: "loop_level",  name: "Loop",     min: 0,    max: 1,    def: 0,    unit: "%",  cc: 57 },
     { id: "mix",         name: "Mix",      min: 0,    max: 1,    def: 0.5,  unit: "%", cc: 59 },
     { id: "bypass",      name: "Bypass",   kind: "toggle", cc: 85 },
     { id: "delay_feed",  name: "Delay Feed", labels: ["INPUT", "BOTH", "LOOP"], def: 1, cc: 86 },
@@ -215,6 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
   const levels = [movedFader(c.out_1_lvl, c.out_1_mod, 2), movedFader(c.out_2_lvl, c.out_2_mod, 3), movedFader(c.out_3_lvl, c.out_3_mod, 1)];
+  put("outRow", Lab.fader(c.loop_level));
   put("outRow", Lab.fader(c.mix));
   const end = document.createElement("div");
   end.style.cssText = "display:flex;align-items:center;";
@@ -229,7 +232,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ["delaysResets", "delays_mod_reset", true, ["delay_1_mod", "delay_2_mod", "delay_3_mod"]],
     ["freezeResets", "freeze_reset", false, ["buf_pos", "buf_size", "buf_pitch"]],
     ["freezeResets", "freeze_mod_reset", true, ["buf_pos_mod", "buf_size_mod", "buf_pitch_mod"]],
-    ["outputResets", "output_reset", false, ["grit", "width", "out_1_lvl", "out_2_lvl", "out_3_lvl", "mix"]],
+    ["outputResets", "output_reset", false, ["grit", "width", "out_1_lvl", "out_2_lvl", "out_3_lvl", "loop_level", "mix"]],
     ["outputResets", "output_mod_reset", true, ["out_1_mod", "out_2_mod", "out_3_mod"]]
   ];
   const starts = Object.fromEntries(Object.entries(c).map(([id, control]) => [id, control.getScaledValue()]));
@@ -325,7 +328,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // What the plugin last sent (live() in ../Capsule.h), as it is before it has sent anything.
   const heard = {
-    aim: [240, 360, 540], ms: [240, 360, 540], level: [0.8, 0.8, 0.8], pan: [-0.7, 0, 0.7], loud: [0, 0, 0], loop: [1, 0.8, 0], line: [540],
+    aim: [240, 360, 540], ms: [240, 360, 540], level: [0.8, 0.8, 0.8], pan: [-0.7, 0, 0.7], loud: [0, 0, 0], loop: [1, 0.8, 0], line: [1200],
     slothX: [-0.5, 0, 0.5], slothY: [0, 0, 0], view: [0, 0.8, 0.2, 0], wave: new Array(200).fill(0)
   };
 

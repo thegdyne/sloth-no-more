@@ -34,9 +34,8 @@ Size are taken when the loop comes round, Pitch at once. The joins are 20 ms cro
 
 `Delays.h`: the library's `Drive` (Grit), then three delay lines, each with a tanh, a sample and hold, a low-pass and a DC blocker. Feedback
 is the gain round the loops. Cross moves it from each delay to the next. Up to 80% the gain round any loop is never
-above Feedback; from there it climbs to 1.29, and the tanh holds it. `Breakup.h`, in each delay, is clean up to a line (700 ms, less with
-Grit) and a 1-bit coder with a falling clock past it. It also adds the chip's noise at -90 dB, which is what a howl grows from.
-`Resets.h` lists what each Reset button moves, through `takeMoves`; the page has the same lists. `Drive` makes the
+above Feedback; from there it climbs to 1.29, and the tanh holds it. `Breakup.h`, in each delay, is clean up to 1200 ms and a 1-bit coder with a falling clock past it. It also adds the chip's noise at -90 dB, which is what a howl grows from.
+Loop adds the frozen loop to the output, beside Mix. `Resets.h` lists what each Reset button moves, through `takeMoves`; the page has the same lists. `Drive` makes the
 first echo 1 ms late, which isn't told to the host because the dry sound isn't late.
 
 No latency, unless the capsule has `latencySamples`: the host is told it, and bypass is as late, so

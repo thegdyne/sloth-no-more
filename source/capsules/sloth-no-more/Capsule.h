@@ -34,7 +34,7 @@ struct Settings
     Modulation modulation;
     enum class Feed { input, both, loop };
     Feed feed = Feed::both;   // what the delays hear
-    double mix = 0.5, inputDb = 0.0;
+    double mix = 0.5, inputDb = 0.0, loopLevel = 0.0;   // Loop: the frozen loop, straight out
     bool inputMuted = false;
     bool bypass = false, kick = false;
     std::array<bool, resets.size()> reset {};   // pressed, as in Resets.h
@@ -82,6 +82,7 @@ public:
         s.modulation.pitch = part (param::pitchMod);
         s.modulation.roam = part (param::roam);
         s.mix = part (param::mix);
+        s.loopLevel = part (param::loopLevel);
         s.feed = static_cast<Settings::Feed> (std::clamp (static_cast<int> (std::lround (get (param::feed))), 0, 2));
         s.inputDb = number (param::input);
         s.inputMuted = isOn (param::inputMute);
@@ -100,7 +101,7 @@ public:
         delays.prepare (rate, settings.delays, settings.modulation.delays (sloths.signals()));
         quick = glideOver (0.015, rate);
         aim (settings);
-        for (auto* glide : { &input, &fromInput, &fromLoop, &dry, &wet, &bypass })
+        for (auto* glide : { &input, &fromInput, &fromLoop, &loopOut, &dry, &wet, &bypass })
             glide->jump();
         kickHeld = settings.kick;
         kickNext = false;
@@ -134,8 +135,9 @@ public:
             const auto live = 0.5 * (inLeft + inRight), loop = freeze.tick (live);
             const auto echoes = delays.tick (live * fromInput.tick (quick) + loop * fromLoop.tick (quick));
             const auto dryNow = dry.tick (quick), wetNow = wet.tick (quick), through = bypass.tick (quick);
+            const auto heardLoop = loop * loopOut.tick (quick);
             const auto out = [&] (double in, double echo, double came) {
-                return static_cast<float> (ceiling (in * dryNow + echo * wetNow) * (1.0 - through) + came * through);
+                return static_cast<float> (ceiling (in * dryNow + echo * wetNow + heardLoop) * (1.0 - through) + came * through);
             };
             left[i] = out (inLeft, echoes.left, asItCame[0]);
             right[i] = out (inRight, echoes.right, asItCame[1]);
@@ -228,6 +230,7 @@ private:
         input.to = s.inputMuted ? 0.0 : std::pow (10.0, s.inputDb / 20.0);
         fromInput.to = s.feed == Settings::Feed::loop ? 0.0 : 1.0;
         fromLoop.to = s.feed == Settings::Feed::input ? 0.0 : 1.0;
+        loopOut.to = s.loopLevel;
     }
 
     void control (const Settings& s) noexcept
@@ -274,7 +277,7 @@ private:
     Sloths sloths;
     Freeze freeze;
     Delays delays;
-    Glide input, fromInput, fromLoop, dry, wet, bypass;
+    Glide input, fromInput, fromLoop, loopOut, dry, wet, bypass;
     bool kickHeld = false, kickNext = false;
     std::array<bool, resets.size()> resetHeld {}, resetNext {};
     int untilTick = 0;

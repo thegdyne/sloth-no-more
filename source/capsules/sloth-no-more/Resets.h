@@ -15,7 +15,7 @@ inline constexpr std::array<const params::FloatParameter*, 5> delays { &param::d
 inline constexpr std::array<const params::FloatParameter*, 3> delaysMod { &param::delay1Mod, &param::delay2Mod, &param::delay3Mod };
 inline constexpr std::array<const params::FloatParameter*, 3> freeze { &param::position, &param::size, &param::pitch };
 inline constexpr std::array<const params::FloatParameter*, 3> freezeMod { &param::positionMod, &param::sizeMod, &param::pitchMod };
-inline constexpr std::array<const params::FloatParameter*, 6> output { &param::grit, &param::width, &param::level1, &param::level2, &param::level3, &param::mix };
+inline constexpr std::array<const params::FloatParameter*, 7> output { &param::grit, &param::width, &param::level1, &param::level2, &param::level3, &param::loopLevel, &param::mix };
 inline constexpr std::array<const params::FloatParameter*, 3> outputMod { &param::level1Mod, &param::level2Mod, &param::level3Mod };
 }
 

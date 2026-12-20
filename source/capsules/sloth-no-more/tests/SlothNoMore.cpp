@@ -269,7 +269,7 @@ TEST_CASE ("No two controls of a kind share a sloth, and two copies don't move t
     CHECK (high > 0.4);
 }
 
-TEST_CASE ("A delay is clean up to the line and breaks up past it, and Grit brings the line nearer", "[capsule]")
+TEST_CASE ("A delay is as clean as before up to 1200 ms and breaks up past it", "[capsule]")
 {
     // How far the tone stands above everything else, in dB.
     const auto clear = [] (double ms, double grit) {
@@ -295,9 +295,10 @@ TEST_CASE ("A delay is clean up to the line and breaks up past it, and Grit brin
         const auto kept = 2.0 * (sine * sine + cosine * cosine) / (count * count);
         return 10.0 * std::log10 (kept / std::max (1e-12, all / count - kept));
     };
-    CHECK (clear (400.0, 0.0) > 25.0);
-    CHECK (clear (1600.0, 0.0) < 12.0);
-    CHECK (clear (650.0, 0.0) > clear (650.0, 0.7) + 10.0);
+    CHECK (clear (400.0, 0.0) > 30.0);
+    CHECK (clear (1150.0, 0.0) > 30.0);
+    CHECK (std::abs (clear (1150.0, 0.25) - clear (400.0, 0.25)) < 3.0);
+    CHECK (clear (2000.0, 0.0) < 12.0);
 }
 
 TEST_CASE ("Feedback at the top howls from nothing, and is quiet at 80%", "[capsule]")
@@ -370,6 +371,23 @@ TEST_CASE ("The delays hear the input, the loop or both, as Delay Feed says", "[
         const auto fromLoop = loudness (rig.play (1.0, silence));
         CHECK ((feed == Feed::input ? fromLoop < 0.0001 : fromLoop > 0.03));
     }
+}
+
+TEST_CASE ("Loop sends the frozen loop straight out, and nothing when it isn't frozen", "[capsule]")
+{
+    auto s = plain();
+    s.mix = 0.0;
+    s.feed = capsule::Settings::Feed::input;
+    s.loopLevel = 1.0;
+    Rig rig { s };
+    rig.play (2.0, [] (double t) { return tone (t); });
+    CHECK (loudness (rig.play (0.5, silence)) < 0.0001);
+    rig.settings.freeze.on = true;
+    rig.play (0.5, silence);
+    CHECK (loudness (rig.play (1.0, silence)) > 0.1);
+    rig.settings.loopLevel = 0.0;
+    rig.play (0.5, silence);
+    CHECK (loudness (rig.play (0.5, silence)) < 0.0001);
 }
 
 TEST_CASE ("Input sets what is heard and recorded, and Mute stops it but not the loop", "[capsule]")

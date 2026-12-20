@@ -12,7 +12,7 @@
 #include <vector>
 
 // Three dirty delays, and how they feed each other. Grit drives what goes in, then makes each delay duller and its
-// chip slower. Past a certain length a delay breaks up (Breakup.h), and Grit brings that nearer.
+// chip slower. Past 1200 ms a delay breaks up (Breakup.h).
 namespace capsule
 {
 class Delays
@@ -35,7 +35,7 @@ public:
     struct Shown
     {
         Three aim {}, ms {}, level {}, place {}, loud {};
-        double line = 700.0;   // ms, where they start to break up
+        double line = Breakup::lineMs;   // ms, where they start to break up
     };
 
     void prepare (double newRate, const Settings& s, const Moves& m)
@@ -85,7 +85,7 @@ public:
         rough = std::clamp (s.grit * 1.5 - 0.15, 0.0, 1.0);
         const auto brightest = 10500.0 * std::pow (0.2, s.grit);
 
-        shown.line = Breakup::lineMs (s.grit);
+        shown.line = Breakup::lineMs;
 
         for (std::size_t k = 0; k < count; ++k)
         {
@@ -98,7 +98,7 @@ public:
             stage.left.to = std::cos (angle);
             stage.right.to = std::sin (angle);
             stage.dull = 1.0 - std::exp (-2.0 * std::numbers::pi * brightest / (1.0 + ms / 1600.0) / rate);
-            stage.breakup.set (ms, s.grit);
+            stage.breakup.set (ms);
             shown.aim[k] = ms;
             shown.ms[k] = stage.time.now / rate * 1000.0;
             shown.level[k] = stage.level.to;

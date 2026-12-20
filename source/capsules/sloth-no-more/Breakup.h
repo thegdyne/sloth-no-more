@@ -15,8 +15,8 @@ namespace capsule
 class Breakup
 {
 public:
-    // Where it starts to go, in ms. Grit brings it down from 700 to 250.
-    static double lineMs (double grit) noexcept { return 700.0 * std::exp2 (-1.5 * grit); }
+    // Where it starts to go, in ms. Below it a delay is as clean as Grit lets it be.
+    static constexpr double lineMs = 1200.0;
 
     void prepare (double newRate, std::uint32_t seed) noexcept
     {
@@ -29,12 +29,12 @@ public:
         smooth = 1.0 - std::exp (-2.0 * std::numbers::pi * 4500.0 / rate);
     }
 
-    void set (double ms, double grit) noexcept
+    void set (double ms) noexcept
     {
-        const auto over = std::max (0.0, std::log2 (ms / lineMs (grit)));   // octaves past the line
+        const auto over = std::max (0.0, std::log2 (ms / lineMs));   // octaves past the line
         const auto in = std::min (1.0, over / 0.3);
         amount.to = in * in * (3.0 - 2.0 * in);
-        clock = std::max (5000.0, 500000.0 * std::exp2 (-3.7 * over)) / rate;
+        clock = std::max (5000.0, 500000.0 * std::exp2 (-6.0 * over)) / rate;
         sag = std::min (1.0, over) * 0.6;
     }
     void jump() noexcept { amount.jump(); }
