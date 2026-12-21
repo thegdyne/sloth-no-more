@@ -4,6 +4,8 @@ Three dirty delays and a freeze, pushed about by three sloths, by Rumination Lab
 chaotic movers: they drift delay times, levels, places and the frozen loop, never the same way twice.
 Push a delay past 1200 ms and it starts to break up, the way a cheap delay chip does.
 
+![The Sloth No More panel](docs/images/panel.png)
+
 For macOS (AU and VST3), Windows and Linux (VST3 and a standalone app). Free and open source.
 
 ## Install
