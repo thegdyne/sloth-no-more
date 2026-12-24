@@ -24,8 +24,10 @@ macOS will block it until you clear that.
 
 ### Windows 10 or 11, 64-bit
 
+Windows is still on 0.1.0.
+
 1. Download the Windows zip from the
-   [latest release](https://github.com/thegdyne/sloth-no-more/releases/latest). Right-click it,
+   [0.1.0 release](https://github.com/thegdyne/sloth-no-more/releases/tag/v0.1.0). Right-click it,
    Properties, tick Unblock, then extract it.
 2. Copy `Sloth No More.vst3` into `C:\Program Files\Common Files\VST3` and rescan in your DAW, or
    run `Sloth No More.exe` on its own.
