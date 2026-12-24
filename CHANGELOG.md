@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- **Light on Linux:** the panel is drawn with far less work. On Linux it could lag, and take most of a processor core.
+
 ## 0.1.0
 
 First build, from the Sloth No More sketch (v7).
