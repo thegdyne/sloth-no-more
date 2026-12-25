@@ -47,6 +47,8 @@ From the [latest release](https://github.com/thegdyne/sloth-no-more/releases/lat
 
 ## Start
 
+There is a full guide, from first echo to what every part does: [docs/GUIDE.md](docs/GUIDE.md).
+
 It opens still: every knob where its Reset puts it, and nothing moved by the sloths.
 
 1. Put it on a track with sound coming in. You hear echoes straight away.

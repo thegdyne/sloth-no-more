@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 262" width="400" height="262" role="img" aria-label="When one sound first comes out of each delay. Side By Side: 240, 360 and 540 ms. One Into The Next: 240, 600 and 1140 ms" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', Helvetica, Arial, sans-serif">
+<defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>
+<rect width="400" height="262" rx="8" fill="#ffffff"/>
+<text x="16" y="24" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Side By Side</text>
+<text x="16" y="50" font-size="13" font-weight="600" fill="#a86a00" text-anchor="start">1</text>
+<path d="M34.0 46.0L100.2 46.0" fill="none" stroke="#a86a00" stroke-width="2.5" stroke-linejoin="round" opacity="1"/>
+<circle cx="100.2" cy="46" r="6" fill="#a86a00"/>
+<text x="112.24" y="50" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">240 ms</text>
+<text x="16" y="75" font-size="13" font-weight="600" fill="#0f7f77" text-anchor="start">2</text>
+<path d="M34.0 71.0L133.4 71.0" fill="none" stroke="#0f7f77" stroke-width="2.5" stroke-linejoin="round" opacity="1"/>
+<circle cx="133.4" cy="71" r="6" fill="#0f7f77"/>
+<text x="145.36" y="75" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">360 ms</text>
+<text x="16" y="100" font-size="13" font-weight="600" fill="#c2452a" text-anchor="start">3</text>
+<path d="M34.0 96.0L183.0 96.0" fill="none" stroke="#c2452a" stroke-width="2.5" stroke-linejoin="round" opacity="1"/>
+<circle cx="183.0" cy="96" r="6" fill="#c2452a"/>
+<text x="195.04" y="100" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">540 ms</text>
+<text x="16" y="136" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">One Into The Next</text>
+<text x="16" y="162" font-size="13" font-weight="600" fill="#a86a00" text-anchor="start">1</text>
+<path d="M34.0 158.0L100.2 158.0" fill="none" stroke="#a86a00" stroke-width="2.5" stroke-linejoin="round" opacity="1"/>
+<circle cx="100.2" cy="158" r="6" fill="#a86a00"/>
+<text x="112.24" y="162" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">240 ms</text>
+<text x="16" y="187" font-size="13" font-weight="600" fill="#0f7f77" text-anchor="start">2</text>
+<path d="M100.2 183.0L199.6 183.0" fill="none" stroke="#0f7f77" stroke-width="2.5" stroke-linejoin="round" opacity="1"/>
+<circle cx="199.6" cy="183" r="6" fill="#0f7f77"/>
+<text x="211.6" y="187" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">600 ms</text>
+<text x="16" y="212" font-size="13" font-weight="600" fill="#c2452a" text-anchor="start">3</text>
+<path d="M199.6 208.0L348.6 208.0" fill="none" stroke="#c2452a" stroke-width="2.5" stroke-linejoin="round" opacity="1"/>
+<circle cx="348.6" cy="208" r="6" fill="#c2452a"/>
+<text x="348.64" y="198" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">1140 ms</text>
+<path d="M34.0 36.0L34.0 104.0" fill="none" stroke="#8c959f" stroke-width="1" stroke-linejoin="round" opacity="1"/>
+<path d="M34.0 148.0L34.0 226.0" fill="none" stroke="#8c959f" stroke-width="1" stroke-linejoin="round" opacity="1"/>
+<text x="34.0" y="247" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">your sound</text>
+</svg>

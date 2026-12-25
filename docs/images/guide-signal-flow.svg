@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 690" width="400" height="690" role="img" aria-label="Signal flow: Input feeds Freeze, the delays and In / Out. The frozen loop feeds the delays and Loop / Out. All of it is added at the end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', Helvetica, Arial, sans-serif">
+<defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>
+<rect width="400" height="690" rx="8" fill="#ffffff"/>
+<rect x="110" y="16" width="180" height="50" rx="7" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="120" y="37" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Input</text>
+<text x="120" y="55" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">level and Mute</text>
+<path d="M200 66V102" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="208" y="89" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">always recording</text>
+<rect x="110" y="104" width="180" height="67" rx="7" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="120" y="125" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Freeze</text>
+<text x="120" y="143" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">last four seconds, mono</text>
+<text x="120" y="160" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">Position, Size, Pitch</text>
+<path d="M200 171V226" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="208" y="203" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">the loop</text>
+<rect x="96" y="228" width="208" height="50" rx="7" fill="#fff8ea" stroke="#a86a00" stroke-width="1.25"/>
+<text x="106" y="249" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Delays Hear</text>
+<text x="106" y="267" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">Input, Both or Loop</text>
+<path d="M110 41H24V544H50" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="32" y="300" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">you</text>
+<path d="M24 253H94" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<path d="M290 137H376V544H350" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="368" y="300" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="end">loop</text>
+<path d="M200 278V312" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<rect x="96" y="314" width="208" height="101" rx="7" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="106" y="335" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Three delays</text>
+<text x="106" y="353" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">Side By Side, or</text>
+<text x="106" y="370" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">One Into The Next</text>
+<text x="106" y="387" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">Feedback, Cross, Grit</text>
+<text x="106" y="404" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">past 1200 ms they break up</text>
+<path d="M200 415V446" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<rect x="96" y="448" width="208" height="50" rx="7" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="106" y="469" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Level 1, 2, 3 and Width</text>
+<text x="106" y="487" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">what you hear of each</text>
+<path d="M152 498V522" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<rect x="52" y="524" width="152" height="50" rx="7" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="62" y="545" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">In / Out</text>
+<text x="62" y="563" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">you against echoes</text>
+<rect x="224" y="524" width="124" height="50" rx="7" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="234" y="545" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Loop / Out</text>
+<text x="234" y="563" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">the loop, added</text>
+<path d="M128 574V608" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<path d="M286 574V591H200V608" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#g)"/>
+<rect x="96" y="610" width="208" height="62" rx="7" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="106" y="631" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Added together</text>
+<text x="106" y="649" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">then a soft ceiling, and out</text>
+</svg>
